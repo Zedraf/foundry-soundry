@@ -602,3 +602,51 @@
 .soundry-library .lib-busy,
 .soundry-library .lib-note { color: var(--s-muted); font-size: 11px; }
 .soundry-library .lib-busy { color: var(--s-accent); }
+
+/* ---------- Moods row ---------- */
+
+.soundry-board .soundry-moods {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-radius);
+  background: var(--s-surface);
+}
+.soundry-board .soundry-moods .soundry-heading { margin-right: 4px; }
+.soundry-board .soundry-moods-empty { font-size: 12px; color: var(--s-muted); }
+
+.soundry-board button.soundry-mood {
+  flex: 0 0 auto;
+  width: auto;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--s-line);
+  border-radius: 999px;
+  background: var(--s-raised);
+  color: var(--s-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 26px;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.soundry-board button.soundry-mood:hover { border-color: var(--mood-color, var(--s-line-strong)); }
+.soundry-board button.soundry-mood .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mood-color); }
+.soundry-board button.soundry-mood .auto { font-size: 9px; color: var(--s-muted); margin: 0; }
+.soundry-board button.soundry-mood.active {
+  border-color: var(--mood-color);
+  background: color-mix(in srgb, var(--mood-color) 30%, var(--s-surface));
+  box-shadow: 0 0 0 1px var(--mood-color) inset;
+}
+.soundry-board button.soundry-mood.add { margin-left: auto; background: transparent; color: var(--s-muted); border-style: dashed; }
+.soundry-board button.soundry-mood.add:hover { color: var(--s-text); border-color: var(--s-accent); }
+
+.soundry-scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; max-height: 160px; overflow: auto; }
+.soundry-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
