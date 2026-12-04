@@ -6,7 +6,13 @@
  * HTMLAudioElement. The cutoff is the static Sound.MAX_BUFFER_DURATION (seconds).
  * Lowering it makes ordinary music tracks stream, so playback starts quickly.
  */
-const MODULE_ID = "foundry-soundry";
+import { MODULE_ID, registerCrossfadeSettings, installCrossfade } from "./crossfade.js";
+import { registerBoardSettings, installBoard } from "./board.js";
+import { registerMixerSettings, installMixer } from "./mixer.js";
+import { installLoop } from "./loop.js";
+import { registerLibrarySettings, installLibrary } from "./library.js";
+import { registerMoodSettings, installMoods } from "./moods.js";
+
 const SETTING = "streamThreshold";
 
 let foundryDefault = null;
@@ -55,11 +61,24 @@ Hooks.once("init", () => {
     default: 30,
     requiresReload: true
   });
+  registerCrossfadeSettings();
+  registerBoardSettings();
+  registerMixerSettings();
+  registerLibrarySettings();
+  registerMoodSettings();
 });
 
-Hooks.once("setup", applyThreshold);
+Hooks.once("setup", () => {
+  applyThreshold();
+  installCrossfade();
+  installLoop();
+  installMixer();
+  installBoard();
+  installLibrary();
+  installMoods();
+});
 
 Hooks.once("ready", () => {
   const mod = game.modules.get(MODULE_ID);
-  if (mod) mod.api = { inspect };
+  if (mod) mod.api = { ...(mod.api ?? {}), inspect };
 });
