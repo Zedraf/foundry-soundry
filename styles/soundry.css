@@ -1,0 +1,69 @@
+.soundry-board .window-content { padding: 0; overflow: auto; }
+.soundry-board .soundry-body { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+
+.soundry-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.soundry-tabs .spacer { flex: 1; }
+.soundry-tab {
+  flex: 0 0 auto; width: auto; height: 30px; padding: 0 12px; line-height: 28px;
+  border-radius: 6px; font-size: 13px;
+}
+.soundry-tab.active { box-shadow: 0 0 0 2px var(--color-warm-1, #ff6400) inset; font-weight: 600; }
+.soundry-tab.add { padding: 0 10px; }
+.soundry-stop { flex: 0 0 auto; width: auto; height: 30px; padding: 0 12px; border-radius: 6px; }
+
+.soundry-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+  gap: 10px;
+}
+
+.soundry-pad {
+  --pad-color: #2f5d50;
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pad-color) 85%, white 15%), var(--pad-color));
+  box-shadow: 0 3px 0 rgba(0,0,0,.45), 0 4px 10px rgba(0,0,0,.35);
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+  transition: transform .06s ease, box-shadow .06s ease, filter .15s ease;
+}
+.soundry-pad:hover { filter: brightness(1.12); }
+.soundry-pad:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3); }
+.soundry-pad .state { font-size: 22px; opacity: .9; }
+.soundry-pad .label { font-size: 13px; font-weight: 700; line-height: 1.2; max-height: 3.6em; overflow: hidden; word-break: break-word; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.soundry-pad .sub { font-size: 11px; opacity: .8; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.soundry-pad .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0,0,0,.35); }
+.soundry-pad .progress .bar { display: block; height: 100%; width: 0; background: #ffd24a; transition: width .5s linear; }
+
+.soundry-pad.playing {
+  box-shadow: 0 0 0 3px #ffd24a, 0 0 18px rgba(255,210,74,.6), 0 3px 0 rgba(0,0,0,.45);
+  animation: soundry-pulse 1.6s ease-in-out infinite;
+}
+@keyframes soundry-pulse { 50% { filter: brightness(1.18); } }
+
+.soundry-pad.empty {
+  background: transparent;
+  color: var(--color-text-secondary, #888);
+  border: 2px dashed currentColor;
+  box-shadow: none;
+  opacity: .55;
+  cursor: default;
+}
+.soundry-pad.empty span { font-size: 11px; }
+.soundry-pad.missing { --pad-color: #6b3b3b; }
+.soundry-pad.drop-target { outline: 3px solid #ffd24a; outline-offset: 2px; opacity: 1; }
+
+.soundry-hint { font-size: 11px; opacity: .7; line-height: 1.4; }
+
+.soundry-open { width: 100%; margin: 0 0 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .soundry-pad.playing { animation: none; }
+  .soundry-pad, .soundry-pad .progress .bar { transition: none; }
+}

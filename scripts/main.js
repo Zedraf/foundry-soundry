@@ -7,6 +7,7 @@
  * Lowering it makes ordinary music tracks stream, so playback starts quickly.
  */
 import { MODULE_ID, registerCrossfadeSettings, installCrossfade } from "./crossfade.js";
+import { registerBoardSettings, installBoard } from "./board.js";
 
 const SETTING = "streamThreshold";
 
@@ -57,14 +58,16 @@ Hooks.once("init", () => {
     requiresReload: true
   });
   registerCrossfadeSettings();
+  registerBoardSettings();
 });
 
 Hooks.once("setup", () => {
   applyThreshold();
   installCrossfade();
+  installBoard();
 });
 
 Hooks.once("ready", () => {
   const mod = game.modules.get(MODULE_ID);
-  if (mod) mod.api = { inspect };
+  if (mod) mod.api = { ...(mod.api ?? {}), inspect };
 });

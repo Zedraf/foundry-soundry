@@ -1,0 +1,303 @@
+/**
+ * Soundry board: a Stream Deck-style grid of big buttons for the GM.
+ * Drag a playlist or a track from the Playlists sidebar onto a button.
+ * Click plays or stops it. Right-click edits its label and colour.
+ */
+import { MODULE_ID } from "./crossfade.js";
+
+const { ApplicationV2, DialogV2 } = foundry.applications.api;
+const SETTING = "board";
+
+const DEFAULT_BOARD = { columns: 5, rows: 3, pages: [{ name: "Music", pads: {} }] };
+
+export function registerBoardSettings() {
+  game.settings.register(MODULE_ID, SETTING, {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: DEFAULT_BOARD
+  });
+  game.keybindings.register(MODULE_ID, "toggleBoard", {
+    name: "Open or close the Soundry board",
+    editable: [],
+    restricted: true,
+    onDown: () => { SoundBoard.toggle(); return true; }
+  });
+}
+
+function loadBoard() {
+  const board = foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTING) ?? DEFAULT_BOARD);
+  board.columns ??= 5;
+  board.rows ??= 3;
+  if (!board.pages?.length) board.pages = [{ name: "Music", pads: {} }];
+  return board;
+}
+
+function escape(text) {
+  const div = document.createElement("div");
+  div.textContent = text ?? "";
+  return div.innerHTML;
+}
+
+/** What a pad points at, and whether it is playing right now. */
+function resolvePad(pad) {
+  if (!pad?.uuid) return null;
+  const doc = fromUuidSync(pad.uuid);
+  if (!doc) return { missing: true };
+  if (doc.documentName === "PlaylistSound") {
+    return { doc, kind: "track", playing: doc.playing, sound: doc.sound, defaultLabel: doc.name, sub: doc.parent?.name };
+  }
+  if (doc.documentName === "Playlist") {
+    const current = doc.sounds.find(s => s.playing);
+    return { doc, kind: "playlist", playing: doc.playing, sound: current?.sound, defaultLabel: doc.name, sub: current?.name ?? `${doc.sounds.size} tracks` };
+  }
+  return { missing: true };
+}
+
+async function togglePad(pad) {
+  const info = resolvePad(pad);
+  if (!info || info.missing) return ui.notifications.warn("Soundry: this button's track or playlist no longer exists.");
+  const { doc, kind, playing } = info;
+  if (kind === "track") {
+    if (playing) return doc.parent.stopSound(doc);
+    return doc.parent.playSound(doc);
+  }
+  if (playing) return doc.stopAll();
+  return doc.playAll();
+}
+
+export class SoundBoard extends ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: "soundry-board",
+    classes: ["soundry-board"],
+    tag: "section",
+    window: { title: "Soundry", icon: "fa-solid fa-table-cells", resizable: true },
+    position: { width: 760, height: "auto" }
+  };
+
+  static #instance;
+  static get instance() { return (this.#instance ??= new this()); }
+  static toggle() {
+    const app = this.instance;
+    if (app.rendered) app.close();
+    else app.render({ force: true });
+  }
+
+  page = 0;
+  #ticker = null;
+
+  async _prepareContext() {
+    const board = loadBoard();
+    this.page = Math.min(this.page, board.pages.length - 1);
+    return { board };
+  }
+
+  async _renderHTML({ board }) {
+    const page = board.pages[this.page];
+    const slots = board.columns * board.rows;
+    const tabs = board.pages.map((p, i) =>
+      `<button type="button" class="soundry-tab ${i === this.page ? "active" : ""}" data-page="${i}">${escape(p.name)}</button>`
+    ).join("");
+    let pads = "";
+    for (let i = 0; i < slots; i++) {
+      const pad = page.pads[i];
+      const info = resolvePad(pad);
+      if (!info) {
+        pads += `<div class="soundry-pad empty" data-slot="${i}"><i class="fa-solid fa-plus"></i><span>Drop a track or playlist</span></div>`;
+        continue;
+      }
+      if (info.missing) {
+        pads += `<div class="soundry-pad missing" data-slot="${i}" draggable="true"><i class="fa-solid fa-triangle-exclamation"></i><span class="label">${escape(pad.label || "Missing")}</span><span class="sub">Not found</span></div>`;
+        continue;
+      }
+      const icon = info.kind === "playlist" ? "fa-compact-disc" : "fa-music";
+      const color = pad.color || (info.kind === "playlist" ? "#3b4a6b" : "#2f5d50");
+      pads += `<div class="soundry-pad ${info.playing ? "playing" : ""}" data-slot="${i}" draggable="true" style="--pad-color:${escape(color)}">
+        <i class="fa-solid ${info.playing ? "fa-stop" : icon} state"></i>
+        <span class="label">${escape(pad.label || info.defaultLabel)}</span>
+        <span class="sub">${escape(info.sub ?? "")}</span>
+        <span class="progress"><span class="bar" data-slot="${i}"></span></span>
+      </div>`;
+    }
+    const el = document.createElement("div");
+    el.className = "soundry-body";
+    el.innerHTML = `
+      <nav class="soundry-tabs">${tabs}
+        <button type="button" class="soundry-tab add" data-action-add-page title="Add a page"><i class="fa-solid fa-plus"></i></button>
+        <span class="spacer"></span>
+        <button type="button" class="soundry-stop" data-action-stop-all title="Stop every playlist"><i class="fa-solid fa-stop"></i> Stop all</button>
+      </nav>
+      <div class="soundry-grid" style="--cols:${board.columns}">${pads}</div>
+      <footer class="soundry-hint">Drag tracks or playlists from the Playlists sidebar onto a button. Click to play or stop. Right-click to rename, recolour or remove. Drag a button to move it. Right-click a page tab to rename or delete it.</footer>`;
+    return el;
+  }
+
+  _replaceHTML(result, content) {
+    content.replaceChildren(result);
+  }
+
+  _onRender(context, options) {
+    const root = this.element;
+    root.querySelectorAll(".soundry-tab[data-page]").forEach(tab => {
+      tab.addEventListener("click", () => { this.page = Number(tab.dataset.page); this.render(); });
+      tab.addEventListener("contextmenu", ev => { ev.preventDefault(); this.#editPage(Number(tab.dataset.page)); });
+    });
+    root.querySelector("[data-action-add-page]")?.addEventListener("click", () => this.#addPage());
+    root.querySelector("[data-action-stop-all]")?.addEventListener("click", () => {
+      for (const p of game.playlists) if (p.playing) p.stopAll();
+    });
+    root.querySelectorAll(".soundry-pad").forEach(padEl => {
+      const slot = Number(padEl.dataset.slot);
+      padEl.addEventListener("click", () => {
+        const pad = loadBoard().pages[this.page].pads[slot];
+        if (pad) togglePad(pad);
+      });
+      padEl.addEventListener("contextmenu", ev => { ev.preventDefault(); this.#editPad(slot); });
+      padEl.addEventListener("dragstart", ev => {
+        ev.dataTransfer.setData("text/plain", JSON.stringify({ soundryPad: slot }));
+      });
+      padEl.addEventListener("dragover", ev => { ev.preventDefault(); padEl.classList.add("drop-target"); });
+      padEl.addEventListener("dragleave", () => padEl.classList.remove("drop-target"));
+      padEl.addEventListener("drop", ev => { ev.preventDefault(); padEl.classList.remove("drop-target"); this.#onDrop(ev, slot); });
+    });
+    this.#startTicker();
+  }
+
+  async _onClose(options) {
+    clearInterval(this.#ticker);
+    this.#ticker = null;
+    return super._onClose?.(options);
+  }
+
+  /** Update progress bars twice a second without a full re-render. */
+  #startTicker() {
+    clearInterval(this.#ticker);
+    this.#ticker = setInterval(() => {
+      if (!this.rendered) return;
+      const page = loadBoard().pages[this.page];
+      this.element.querySelectorAll(".bar[data-slot]").forEach(bar => {
+        const info = resolvePad(page.pads[bar.dataset.slot]);
+        const s = info?.sound;
+        const pct = (info?.playing && s?.duration) ? Math.min(100, (s.currentTime / s.duration) * 100) : 0;
+        bar.style.width = `${pct}%`;
+      });
+    }, 500);
+  }
+
+  async #save(board) {
+    await game.settings.set(MODULE_ID, SETTING, board);
+    this.render();
+  }
+
+  async #onDrop(event, slot) {
+    let data;
+    try { data = JSON.parse(event.dataTransfer.getData("text/plain")); } catch { return; }
+    const board = loadBoard();
+    const pads = board.pages[this.page].pads;
+    if (data.soundryPad !== undefined) {
+      const from = data.soundryPad;
+      if (from === slot) return;
+      [pads[from], pads[slot]] = [pads[slot], pads[from]];
+      for (const k of [from, slot]) if (!pads[k]) delete pads[k];
+      return this.#save(board);
+    }
+    if (!["Playlist", "PlaylistSound"].includes(data.type) || !data.uuid) {
+      return ui.notifications.warn("Soundry: drop a playlist or a track from the Playlists sidebar.");
+    }
+    pads[slot] = { uuid: data.uuid, label: "", color: "" };
+    return this.#save(board);
+  }
+
+  async #editPad(slot) {
+    const board = loadBoard();
+    const pad = board.pages[this.page].pads[slot];
+    if (!pad) return;
+    const info = resolvePad(pad);
+    const content = `
+      <div class="form-group"><label>Label</label><input type="text" name="label" value="${escape(pad.label)}" placeholder="${escape(info?.defaultLabel ?? "")}"></div>
+      <div class="form-group"><label>Colour</label><input type="color" name="color" value="${escape(pad.color || "#2f5d50")}"></div>`;
+    const result = await DialogV2.wait({
+      window: { title: "Edit button" },
+      content,
+      buttons: [
+        { action: "save", label: "Save", icon: "fa-solid fa-check", default: true,
+          callback: (ev, button) => ({ label: button.form.elements.label.value.trim(), color: button.form.elements.color.value }) },
+        { action: "remove", label: "Remove", icon: "fa-solid fa-trash", callback: () => "remove" },
+        { action: "cancel", label: "Cancel" }
+      ],
+      rejectClose: false
+    });
+    if (!result || result === "cancel") return;
+    if (result === "remove") delete board.pages[this.page].pads[slot];
+    else Object.assign(pad, result);
+    return this.#save(board);
+  }
+
+  async #addPage() {
+    const board = loadBoard();
+    board.pages.push({ name: `Page ${board.pages.length + 1}`, pads: {} });
+    this.page = board.pages.length - 1;
+    return this.#save(board);
+  }
+
+  async #editPage(index) {
+    const board = loadBoard();
+    const page = board.pages[index];
+    const result = await DialogV2.wait({
+      window: { title: "Edit page" },
+      content: `<div class="form-group"><label>Name</label><input type="text" name="name" value="${escape(page.name)}"></div>`,
+      buttons: [
+        { action: "save", label: "Save", icon: "fa-solid fa-check", default: true,
+          callback: (ev, button) => ({ name: button.form.elements.name.value.trim() }) },
+        { action: "delete", label: "Delete page", icon: "fa-solid fa-trash", callback: () => "delete" },
+        { action: "cancel", label: "Cancel" }
+      ],
+      rejectClose: false
+    });
+    if (!result || result === "cancel") return;
+    if (result === "delete") {
+      if (board.pages.length === 1) return ui.notifications.warn("Soundry: the board needs at least one page.");
+      board.pages.splice(index, 1);
+      this.page = Math.max(0, index - 1);
+    } else if (result.name) page.name = result.name;
+    return this.#save(board);
+  }
+}
+
+export function installBoard() {
+  // A button in the Ambient Sound controls, GM only.
+  Hooks.on("getSceneControlButtons", controls => {
+    if (!game.user.isGM || !controls.sounds) return;
+    controls.sounds.tools.soundryBoard = {
+      name: "soundryBoard",
+      title: "Soundry board",
+      icon: "fa-solid fa-table-cells",
+      button: true,
+      order: 99,
+      onChange: () => SoundBoard.toggle()
+    };
+  });
+
+  // Keep the board in sync with playback changes from any client.
+  const refresh = foundry.utils.debounce(() => { if (SoundBoard.instance.rendered) SoundBoard.instance.render(); }, 100);
+  for (const hook of ["updatePlaylist", "updatePlaylistSound", "createPlaylistSound", "deletePlaylistSound", "deletePlaylist"]) {
+    Hooks.on(hook, refresh);
+  }
+
+  // Also add a button to the top of the Playlists sidebar.
+  Hooks.on("renderPlaylistDirectory", (app, html) => {
+    if (!game.user.isGM) return;
+    const root = html instanceof HTMLElement ? html : html[0];
+    if (!root || root.querySelector(".soundry-open")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "soundry-open";
+    btn.innerHTML = `<i class="fa-solid fa-table-cells"></i> Soundry board`;
+    btn.addEventListener("click", () => SoundBoard.toggle());
+    const header = root.querySelector(".directory-header") ?? root;
+    header.prepend(btn);
+  });
+
+  const mod = game.modules.get(MODULE_ID);
+  if (mod) mod.api = { ...(mod.api ?? {}), openBoard: () => SoundBoard.instance.render({ force: true }) };
+}

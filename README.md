@@ -11,6 +11,18 @@ Foundry plays a sound in one of two ways:
 
 Most music is shorter than the default cutoff, so it is buffered. This module lowers the cutoff (default 30 seconds) so music and long ambience stream. Short effects stay buffered.
 
+## Soundry board
+
+A Stream Deck-style grid of big buttons for the GM. Open it from the **Soundry board** button at the top of the Playlists sidebar, the Ambient Sound controls, or a keybinding you set in Configure Controls.
+
+- Drag a playlist or a track from the Playlists sidebar onto a button.
+- Click a button to play or stop it. Playing buttons glow and show a progress bar.
+- Right-click a button to rename, recolour or remove it. Drag a button onto another to move or swap them.
+- Use page tabs to group buttons (for example Music, Combat, Effects). Right-click a tab to rename or delete it.
+- **Stop all** stops every playing playlist.
+
+The layout is saved in the world, so it is the same for every GM.
+
 ## Crossfade and preload
 
 In Sequential and Shuffle playlists, Soundry starts the next track a few seconds before the current one ends, and the two fade into each other. Core Foundry waits for a track to end before starting the next, so there is always a short silence.
@@ -39,6 +51,7 @@ Each playing sound shows `streamed` or `buffered`.
 ## Roadmap
 
 1. Streaming by default
-2. Crossfade and preload between playlist tracks (this version)
-3. Moods with crossfades, scene and combat triggers, GM panel
-4. Ambience layers, darkness triggers, settings
+2. Crossfade and preload between playlist tracks
+3. Soundry board (this version)
+4. Moods with crossfades, scene and combat triggers, GM panel
+5. Ambience layers, darkness triggers, settings
