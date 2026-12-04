@@ -1,0 +1,13 @@
+{
+  "id": "foundry-soundry",
+  "title": "Soundry",
+  "description": "Streaming-first audio playback for Foundry VTT: music and long ambience start playing right away instead of waiting for a full download.",
+  "version": "0.1.0",
+  "authors": [{ "name": "Nolan" }],
+  "compatibility": { "minimum": "14", "verified": "14.370" },
+  "esmodules": ["scripts/main.js"],
+  "languages": [],
+  "url": "",
+  "manifest": "",
+  "download": ""
+}
