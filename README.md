@@ -46,11 +46,28 @@ In Sequential and Shuffle playlists, Soundry starts the next track a few seconds
 
 Only the active GM's client advances the playlist, so the hand-off happens once for everyone.
 
-## Install (for testing)
+## Install
 
-1. Copy this folder to `Data/modules/foundry-soundry` on your Foundry server.
-2. Enable **Soundry** in your world's module settings.
-3. Adjust **Stream tracks longer than (seconds)** in Configure Settings if needed. Everyone reloads after a change.
+1. In Foundry's setup screen, open **Add-on Modules** and click **Install Module**.
+2. Paste this into **Manifest URL** and click **Install**:
+
+   ```
+   https://github.com/Zedraf/foundry-soundry/releases/latest/download/module.json
+   ```
+
+3. Enable **Soundry** in your world's module settings.
+4. Adjust **Stream tracks longer than (seconds)** in Configure Settings if needed. Everyone reloads after a change.
+
+Foundry checks the same URL for updates, so **Update** in Add-on Modules picks up new releases.
+
+### Publishing a release
+
+Bump nothing by hand. Push a tag and the Release workflow stamps the version into `module.json`, zips the module and publishes it:
+
+```
+git tag v0.4.0
+git push origin v0.4.0
+```
 
 ## Check that it works
 
