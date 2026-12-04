@@ -9,6 +9,7 @@
  * loop is Foundry's `repeat` field, which the board toggles directly.
  */
 import { MODULE_ID } from "./crossfade.js";
+import { laneOf, laneRepeats, laneHandlers } from "./lanes.js";
 
 export const LOOP_MODES = ["playlist", "track", "off"];
 
@@ -35,11 +36,14 @@ export function nextLoopMode(playlist) {
 
 /** Should this track repeat, counting its playlist's loop mode? */
 export function repeats(ps) {
+  const lane = laneRepeats(ps);
+  if (lane !== undefined) return lane;
   return !!ps?.repeat || loopMode(ps?.parent) === "track";
 }
 
 /** Is this the last track before an "off" playlist stops? */
 export function endsPlaylist(ps) {
+  if (laneOf(ps)) return false;
   const playlist = ps?.parent;
   if (!isSequenced(playlist) || loopMode(playlist) !== "off") return false;
   const order = playlist.playbackOrder;
@@ -69,18 +73,29 @@ export function installLoop() {
   const wrapPlayNext = async function (wrapped, soundId, options = {}) {
     const direction = options.direction ?? 1;
     const current = soundId ?? this.sounds.find(s => s.playing)?.id;
-    if (direction === 1 && current && endsPlaylist(this.sounds.get(current))) return this.stopAll();
+    const ps = current && this.sounds.get(current);
+    if (ps && laneOf(ps)?.lane === "music" && laneHandlers.advance) return laneHandlers.advance(ps, direction);
+    if (direction === 1 && ps && endsPlaylist(ps)) return this.stopAll();
     return wrapped(soundId, options);
   };
 
+  // A mood lane track that ends is handled by the mood engine, not the playlist.
+  const wrapSoundEnd = async function (wrapped, sound, ...rest) {
+    const owner = laneOf(sound);
+    if (owner?.lane === "music" && laneHandlers.advance) return laneHandlers.advance(sound, 1);
+    if (owner?.lane === "effects" && laneHandlers.effectEnded) return laneHandlers.effectEnded(sound);
+    return wrapped(sound, ...rest);
+  };
+
   if (globalThis.libWrapper) {
+    libWrapper.register(MODULE_ID, `${listPath}._onSoundEnd`, wrapSoundEnd, "MIXED");
     libWrapper.register(MODULE_ID, `${soundPath}.sync`, wrapSync, "WRAPPER");
     libWrapper.register(MODULE_ID, `${soundPath}._scheduleFadeOut`, wrapFadeOut, "WRAPPER");
     libWrapper.register(MODULE_ID, `${listPath}.playNext`, wrapPlayNext, "MIXED");
   } else {
     const sp = CONFIG.PlaylistSound.documentClass.prototype;
     const lp = CONFIG.Playlist.documentClass.prototype;
-    for (const [proto, name, wrapper] of [[sp, "sync", wrapSync], [sp, "_scheduleFadeOut", wrapFadeOut], [lp, "playNext", wrapPlayNext]]) {
+    for (const [proto, name, wrapper] of [[sp, "sync", wrapSync], [sp, "_scheduleFadeOut", wrapFadeOut], [lp, "playNext", wrapPlayNext], [lp, "_onSoundEnd", wrapSoundEnd]]) {
       const original = proto[name];
       proto[name] = function (...args) { return wrapper.call(this, original.bind(this), ...args); };
     }

@@ -6,7 +6,7 @@
 import { MODULE_ID } from "./crossfade.js";
 import { BoardMixing, Graph, MixerApp, getMixer } from "./mixer.js";
 import { LibraryApp } from "./library.js";
-import { moodsBarHTML, activateMoodsBar } from "./moods.js";
+import { moodsBarHTML, activateMoodsBar, stopMood } from "./moods.js";
 import { loopMode, nextLoopMode, setLoopMode } from "./loop.js";
 
 const { toVolume, toInput, pct, throttle, busOf, playlistGain } = BoardMixing;
@@ -204,7 +204,8 @@ export class SoundBoard extends ApplicationV2 {
     activateMoodsBar(root);
     root.querySelector("[data-action-open-library]")?.addEventListener("click", () => LibraryApp.open());
     root.querySelector("[data-action-open-mixer]")?.addEventListener("click", () => MixerApp.toggle());
-    root.querySelector("[data-action-stop-all]")?.addEventListener("click", () => {
+    root.querySelector("[data-action-stop-all]")?.addEventListener("click", async () => {
+      await stopMood();
       for (const p of game.playlists) if (p.playing) p.stopAll();
     });
     root.querySelectorAll(".soundry-pad").forEach(padEl => {
