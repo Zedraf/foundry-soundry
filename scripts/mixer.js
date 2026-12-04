@@ -11,6 +11,7 @@
  * one. The GM edits everything; players only hear the result.
  */
 import { MODULE_ID } from "./crossfade.js";
+import { laneRouting, laneLevel } from "./lanes.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const SETTING = "mixer";
@@ -139,11 +140,28 @@ export class Graph {
     return node;
   }
 
+  /** A mood lane's own level, feeding the lane's bus. */
+  static #laneNode(ctx, laneId, busId) {
+    const g = this.#graph(ctx);
+    const key = `lane:${laneId}:${busId}`;
+    let node = g.playlists.get(key);
+    if (!node) {
+      node = ctx.createGain();
+      node.connect(this.#bus(ctx, busId));
+      g.playlists.set(key, node);
+    }
+    return node;
+  }
+
   /** The node a PlaylistSound's own gain should feed. */
   static destinationFor(ps) {
     const ctx = ps.context;
     if (!ctx) return null;
-    const node = this.#playlistNode(ctx, ps.parent, busOf(ps));
+    const lane = laneRouting(ps);
+    const mixer = getMixer();
+    const node = lane
+      ? this.#laneNode(ctx, lane.lane, mixer.busses.some(b => b.id === lane.bus) ? lane.bus : busOf(ps, mixer))
+      : this.#playlistNode(ctx, ps.parent, busOf(ps, mixer));
     this.applyLevels();
     return node;
   }
@@ -177,9 +195,17 @@ export class Graph {
         this.#set(node, bus && !bus.muted ? bus.level : 0);
       }
       for (const [key, node] of g.playlists) {
+        if (key.startsWith("lane:")) { this.#set(node, laneLevel(key.split(":")[1])); continue; }
         const playlist = game.playlists.get(key.split(":")[0]);
         this.#set(node, playlistGain(playlist));
       }
+    }
+  }
+
+  /** Immediate local preview of a mood lane level. */
+  static previewLane(laneId, level) {
+    for (const g of this.contexts.values()) {
+      for (const [key, node] of g.playlists) if (key.startsWith(`lane:${laneId}:`)) this.#set(node, level);
     }
   }
 

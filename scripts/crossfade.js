@@ -8,6 +8,7 @@
  */
 export const MODULE_ID = "foundry-soundry";
 import { repeats, endsPlaylist } from "./loop.js";
+import { laneOf, switchedRecently } from "./lanes.js";
 const PLAYLIST_MODES = () => CONST.PLAYLIST_MODES;
 
 /** Small gap so the outgoing fade finishes just before the file's natural end. */
@@ -50,6 +51,9 @@ function crossfades(ps) {
   const modes = PLAYLIST_MODES();
   const playlist = ps.parent;
   if (!playlist || repeats(ps) || endsPlaylist(ps)) return false;
+  const lane = laneOf(ps)?.lane;
+  if (lane === "music") return crossfadeSeconds() > 0;
+  if (lane) return false;
   if (![modes.SEQUENTIAL, modes.SHUFFLE].includes(playlist.mode)) return false;
   return crossfadeSeconds() > 0;
 }
@@ -84,7 +88,16 @@ function scheduleCrossfade(ps) {
 
 /** fadeDuration (ms) drives both the fade-in of a starting track and the fade-out of a stopping one. */
 function crossfadeDuration(ps, original) {
-  if (!crossfades(ps)) return original;
+  if (!crossfades(ps)) {
+    // Mood switches and lane beds fade in and out smoothly; random one-shot effects never fade in.
+    const owner = laneOf(ps);
+    if (owner?.item?.mode === "random") return original;
+    if (!owner && !switchedRecently()) return original;
+    const ms = (crossfadeSeconds() || 2) * 1000;
+    const duration = ps.sound?.duration;
+    const cap = Number.isFinite(duration) ? Math.ceil(duration / 2) * 1000 : Infinity;
+    return Math.min(Math.max(original, ms), cap);
+  }
   const ms = crossfadeSeconds() * 1000;
   const duration = ps.sound?.duration;
   const cap = Number.isFinite(duration) ? Math.ceil(duration / 2) * 1000 : Infinity;

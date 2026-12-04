@@ -32,11 +32,17 @@ Each button has a loop toggle in its top corner.
 
 ### Moods
 
-The **Moods** row on the board switches several playlists and tracks at once. Clicking a mood fades out everything that isn't part of it and starts what is; anything already playing that belongs to the mood keeps going.
+A mood drops the table into a soundscape in one click. It has three lanes, each routed to its mixer bus with its own level:
 
-- **New mood** creates one (starting with whatever is playing, if anything) and opens its editor.
-- In the editor, drag playlists or tracks into **In this mood** (from the editor's own list, the Playlists sidebar or your board), or tick them in the list. A search box finds tracks fast. **Use what's playing** replaces the list with what's playing now.
-- Drop a playlist, track or board button straight onto a mood chip to add it. Right-click a chip to open its editor.
+- **Music** plays one track at a time from its playlists and tracks, **In order** or **Shuffle**, crossfading between them and starting over at the end.
+- **Ambience** plays everything in it together, looping.
+- **Effects** each either **Loop**, or play once now and then at a **Random** gap you set (for example every 20 to 60 seconds). A random effect that is a playlist picks a different track each time.
+
+Clicking a mood fades out everything that isn't part of it; anything already playing that belongs to it keeps going. Click the active mood again to fade it out.
+
+- **New mood** creates one (starting with whatever is playing, sorted into lanes by bus) and opens its editor. Right-click a mood to edit it.
+- In the editor, drag playlists or tracks into a lane, from the editor's list, the Playlists sidebar or your board, or drag items between lanes. Ticking an item in the list adds it to the lane that matches its bus.
+- Drop a playlist, track or board button onto a mood chip to add it to the matching lane.
 - A mood can also play automatically **when combat starts**, **when combat ends**, or when particular scenes are activated.
 
 ## Mixer
