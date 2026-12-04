@@ -84,12 +84,7 @@ Foundry checks the same URL for updates, so **Update** in Add-on Modules picks u
 
 ### Publishing a release
 
-Bump nothing by hand. Push a tag and the Release workflow stamps the version into `module.json`, zips the module and publishes it:
-
-```
-git tag v0.4.0
-git push origin v0.4.0
-```
+Bump `version` in `module.json` and merge to `main`. The Release workflow zips the module and publishes `module.json` and `module.zip` as release `v<version>`, which Foundry then offers as an update. Pushing a `v*` tag or running the workflow by hand from the Actions tab does the same.
 
 ## Check that it works
 
