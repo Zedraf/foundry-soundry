@@ -23,6 +23,13 @@ A Stream Deck-style grid of big buttons for the GM. Open it from the **Soundry b
 
 The layout is saved in the world, so it is the same for every GM.
 
+### Looping
+
+Each button has a loop toggle in its top corner.
+
+- **Track buttons** switch the track's own repeat on or off.
+- **Playlist buttons** cycle through three modes: **Loop playlist** (Foundry's normal behaviour, it goes round forever), **Loop track** (the current track repeats without a gap) and **No loop** (the playlist stops after its last track).
+
 ## Mixer
 
 Open it from the **Mixer** button on the board, the Ambient Sound controls, or a keybinding.
