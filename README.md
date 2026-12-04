@@ -44,6 +44,15 @@ Signal flow on every computer: **track → playlist → bus → master → that 
 
 Levels are shared through world settings, so every client applies them live. Only Soundry-routed playlist audio passes through the mixer; ambient sounds placed on scenes don't yet.
 
+## Library check and conversion
+
+Open **Library** on the board (or **Check library** in the module settings) and click **Check library**. Soundry checks every track in every playlist and lists:
+
+- **Missing** files (the track points at a file that isn't there). **Remove** deletes those tracks from their playlists, after a confirmation.
+- **Heavy** files: lossless files over 8 MB, or any file over 20 MB. These cost your players the most bandwidth.
+
+**Convert** makes an Ogg Opus copy (160 kbps) next to the original, in your own browser, and switches the track to it. A 55 MB FLAC becomes about 5.5 MB in a few seconds and sounds the same. The original file is kept, so you can delete it from your Data folder yourself once you're happy. Tracks longer than 20 minutes are skipped, because decoding them would need too much memory.
+
 ## Crossfade and preload
 
 In Sequential and Shuffle playlists, Soundry starts the next track a few seconds before the current one ends, and the two fade into each other. Core Foundry waits for a track to end before starting the next, so there is always a short silence.

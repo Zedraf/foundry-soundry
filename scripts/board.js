@@ -5,6 +5,7 @@
  */
 import { MODULE_ID } from "./crossfade.js";
 import { BoardMixing, Graph, MixerApp, getMixer } from "./mixer.js";
+import { LibraryApp } from "./library.js";
 import { loopMode, nextLoopMode, setLoopMode } from "./loop.js";
 
 const { toVolume, toInput, pct, throttle, busOf, playlistGain } = BoardMixing;
@@ -177,6 +178,7 @@ export class SoundBoard extends ApplicationV2 {
           <button type="button" class="soundry-tab add" data-action-add-page title="Add a page"><i class="fa-solid fa-plus"></i></button>
         </div>
         <div class="soundry-actions">
+          <button type="button" class="soundry-btn" data-action-open-library title="Find missing files and convert heavy ones"><i class="fa-solid fa-stethoscope"></i> Library</button>
           <button type="button" class="soundry-btn" data-action-open-mixer title="Open the mixer"><i class="fa-solid fa-sliders"></i> Mixer</button>
           <button type="button" class="soundry-btn danger" data-action-stop-all title="Stop every playlist"><i class="fa-solid fa-stop"></i> Stop all</button>
         </div>
@@ -197,6 +199,7 @@ export class SoundBoard extends ApplicationV2 {
       tab.addEventListener("contextmenu", ev => { ev.preventDefault(); this.#editPage(Number(tab.dataset.page)); });
     });
     root.querySelector("[data-action-add-page]")?.addEventListener("click", () => this.#addPage());
+    root.querySelector("[data-action-open-library]")?.addEventListener("click", () => LibraryApp.open());
     root.querySelector("[data-action-open-mixer]")?.addEventListener("click", () => MixerApp.toggle());
     root.querySelector("[data-action-stop-all]")?.addEventListener("click", () => {
       for (const p of game.playlists) if (p.playing) p.stopAll();
