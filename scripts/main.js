@@ -6,7 +6,8 @@
  * HTMLAudioElement. The cutoff is the static Sound.MAX_BUFFER_DURATION (seconds).
  * Lowering it makes ordinary music tracks stream, so playback starts quickly.
  */
-const MODULE_ID = "foundry-soundry";
+import { MODULE_ID, registerCrossfadeSettings, installCrossfade } from "./crossfade.js";
+
 const SETTING = "streamThreshold";
 
 let foundryDefault = null;
@@ -55,9 +56,13 @@ Hooks.once("init", () => {
     default: 30,
     requiresReload: true
   });
+  registerCrossfadeSettings();
 });
 
-Hooks.once("setup", applyThreshold);
+Hooks.once("setup", () => {
+  applyThreshold();
+  installCrossfade();
+});
 
 Hooks.once("ready", () => {
   const mod = game.modules.get(MODULE_ID);
