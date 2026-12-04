@@ -5,6 +5,9 @@
  */
 import { MODULE_ID } from "./crossfade.js";
 import { BoardMixing, Graph, MixerApp, getMixer } from "./mixer.js";
+import { LibraryApp } from "./library.js";
+import { moodsBarHTML, activateMoodsBar } from "./moods.js";
+import { loopMode, nextLoopMode, setLoopMode } from "./loop.js";
 
 const { toVolume, toInput, pct, throttle, busOf, playlistGain } = BoardMixing;
 
@@ -55,6 +58,27 @@ function resolvePad(pad) {
     return { doc, kind: "playlist", playing: doc.playing, sound: current?.sound, defaultLabel: doc.name, sub: current?.name ?? `${doc.sounds.size} tracks`, level: playlistGain(doc) };
   }
   return { missing: true };
+}
+
+const LOOP_LOOK = {
+  playlist: { icon: "fa-repeat", label: "Loop playlist", on: true },
+  track: { icon: "fa-repeat", label: "Loop track", on: true, one: true },
+  off: { icon: "fa-repeat", label: "No loop", on: false }
+};
+
+/** The loop button for a pad: a track toggles its own repeat, a playlist cycles its mode. */
+function loopButton(info, slot) {
+  const mode = info.kind === "track" ? (info.doc.repeat ? "track" : "off") : loopMode(info.doc);
+  const look = LOOP_LOOK[mode];
+  const next = info.kind === "track" ? (info.doc.repeat ? "Click to stop looping" : "Click to loop this track")
+    : `Click for: ${LOOP_LOOK[nextLoopMode(info.doc)].label.toLowerCase()}`;
+  return `<button type="button" class="pad-loop ${look.on ? "on" : ""}" data-loop="${slot}" title="${look.label}. ${next}">
+    <i class="fa-solid ${look.icon}"></i>${look.one ? "<b>1</b>" : ""}</button>`;
+}
+
+async function cycleLoop(info) {
+  if (info.kind === "track") return info.doc.update({ repeat: !info.doc.repeat });
+  return setLoopMode(info.doc, nextLoopMode(info.doc));
 }
 
 function padBus(info, mixer) {
@@ -134,7 +158,7 @@ export class SoundBoard extends ApplicationV2 {
       pads += `<div class="soundry-pad ${info.playing ? "playing" : ""}" data-slot="${i}" draggable="true" style="--pad-color:${escape(color)}" title="${escape(label)}">
         <div class="pad-top">
           ${bus ? `<span class="bus-tag" style="--bus-color:${escape(bus.color)}"><i class="dot"></i>${escape(bus.name)}</span>` : "<span></span>"}
-          <i class="fa-solid ${info.playing ? "fa-stop" : "fa-play"} pad-state"></i>
+          <span class="pad-tools">${loopButton(info, i)}<i class="fa-solid ${info.playing ? "fa-stop" : "fa-play"} pad-state"></i></span>
         </div>
         <div class="pad-title">
           <span class="label">${escape(label)}</span>
@@ -155,12 +179,14 @@ export class SoundBoard extends ApplicationV2 {
           <button type="button" class="soundry-tab add" data-action-add-page title="Add a page"><i class="fa-solid fa-plus"></i></button>
         </div>
         <div class="soundry-actions">
+          <button type="button" class="soundry-btn" data-action-open-library title="Find missing files and convert heavy ones"><i class="fa-solid fa-stethoscope"></i> Library</button>
           <button type="button" class="soundry-btn" data-action-open-mixer title="Open the mixer"><i class="fa-solid fa-sliders"></i> Mixer</button>
           <button type="button" class="soundry-btn danger" data-action-stop-all title="Stop every playlist"><i class="fa-solid fa-stop"></i> Stop all</button>
         </div>
       </nav>
+      ${moodsBarHTML()}
       <div class="soundry-grid" style="--cols:${board.columns}">${pads}</div>
-      <footer class="soundry-hint">Drag from Playlists to add · Click to play or stop · Right-click to edit · Drag to rearrange</footer>`;
+      <footer class="soundry-hint">Drag from Playlists to add · Click to play or stop · <i class="fa-solid fa-repeat"></i> sets looping · Right-click to edit · Drag to rearrange</footer>`;
     return el;
   }
 
@@ -175,6 +201,8 @@ export class SoundBoard extends ApplicationV2 {
       tab.addEventListener("contextmenu", ev => { ev.preventDefault(); this.#editPage(Number(tab.dataset.page)); });
     });
     root.querySelector("[data-action-add-page]")?.addEventListener("click", () => this.#addPage());
+    activateMoodsBar(root);
+    root.querySelector("[data-action-open-library]")?.addEventListener("click", () => LibraryApp.open());
     root.querySelector("[data-action-open-mixer]")?.addEventListener("click", () => MixerApp.toggle());
     root.querySelector("[data-action-stop-all]")?.addEventListener("click", () => {
       for (const p of game.playlists) if (p.playing) p.stopAll();
@@ -190,6 +218,11 @@ export class SoundBoard extends ApplicationV2 {
         fader.addEventListener("change", () => { this.dragging = false; padEl.draggable = true; this.render(); });
         fader.addEventListener("input", () => this.#onFader(slot, fader));
       }
+      padEl.querySelector(".pad-loop")?.addEventListener("click", ev => {
+        ev.stopPropagation();
+        const info = resolvePad(loadBoard().pages[this.page].pads[slot]);
+        if (info?.doc) cycleLoop(info);
+      });
       padEl.addEventListener("click", () => {
         const pad = loadBoard().pages[this.page].pads[slot];
         if (pad) togglePad(pad);
@@ -349,6 +382,7 @@ export function installBoard() {
   // Keep the board in sync with playback changes from any client.
   const refresh = foundry.utils.debounce(() => { const app = SoundBoard.instance; if (app.rendered && !app.dragging) app.render(); }, 100);
   Hooks.on("soundryMixerChanged", refresh);
+  Hooks.on("soundryMoodsChanged", refresh);
   for (const hook of ["updatePlaylist", "updatePlaylistSound", "createPlaylistSound", "deletePlaylistSound", "deletePlaylist"]) {
     Hooks.on(hook, refresh);
   }

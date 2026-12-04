@@ -4,7 +4,8 @@
    ========================================================================== */
 
 .soundry-board,
-.soundry-mixer {
+.soundry-mixer,
+.soundry-library {
   --s-bg: #121419;
   --s-surface: #1b1e25;
   --s-raised: #242833;
@@ -18,7 +19,8 @@
 }
 
 .soundry-board .window-content,
-.soundry-mixer .window-content {
+.soundry-mixer .window-content,
+.soundry-library .window-content {
   padding: 0;
   overflow: auto;
   background: var(--s-bg);
@@ -45,7 +47,8 @@
 
 .soundry-board button.soundry-tab,
 .soundry-board button.soundry-btn,
-.soundry-mixer button.soundry-btn {
+.soundry-mixer button.soundry-btn,
+.soundry-library button.soundry-btn {
   flex: 0 0 auto;
   width: auto;
   height: 28px;
@@ -66,7 +69,8 @@
 
 .soundry-board button.soundry-tab:hover,
 .soundry-board button.soundry-btn:hover,
-.soundry-mixer button.soundry-btn:hover {
+.soundry-mixer button.soundry-btn:hover,
+.soundry-library button.soundry-btn:hover {
   border-color: var(--s-line-strong);
   background: var(--s-raised);
 }
@@ -79,7 +83,11 @@
 }
 
 .soundry-board button.soundry-tab.add { padding: 0 9px; color: var(--s-muted); }
-.soundry-board button.soundry-btn.danger:hover { border-color: var(--s-danger); color: #fff; background: color-mix(in srgb, var(--s-danger) 35%, var(--s-surface)); }
+.soundry-library button.soundry-btn.primary { border-color: var(--s-accent); color: #1b1b1b; background: var(--s-accent); font-weight: 600; }
+.soundry-library button.soundry-btn.primary:hover { background: color-mix(in srgb, var(--s-accent) 85%, #fff); }
+.soundry-library button.soundry-btn:disabled { opacity: .45; cursor: default; }
+.soundry-board button.soundry-btn.danger:hover,
+.soundry-library button.soundry-btn.danger:hover { border-color: var(--s-danger); color: #fff; background: color-mix(in srgb, var(--s-danger) 35%, var(--s-surface)); }
 
 .soundry-heading {
   font-size: 11px;
@@ -189,6 +197,50 @@
 }
 
 .soundry-pad.playing .pad-state { background: var(--pad-color); color: #fff; }
+
+.soundry-pad .pad-tools {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.soundry-pad .pad-loop {
+  position: relative;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--s-muted);
+  background: transparent;
+  box-shadow: none;
+  opacity: .55;
+  cursor: pointer;
+}
+.soundry-pad .pad-loop:hover { opacity: 1; border-color: var(--s-line-strong); }
+.soundry-pad .pad-loop.on { opacity: 1; color: var(--s-accent); background: rgba(242, 193, 78, .14); }
+.soundry-pad .pad-loop i { margin: 0; }
+.soundry-pad .pad-loop b {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 11px;
+  height: 11px;
+  border-radius: 6px;
+  font-size: 8px;
+  line-height: 11px;
+  text-align: center;
+  color: #1b1b1b;
+  background: var(--s-accent);
+}
 
 .soundry-pad .pad-title {
   display: flex;
@@ -475,3 +527,126 @@
 @media (prefers-reduced-motion: reduce) {
   .soundry-pad, .soundry-pad .progress .bar { transition: none; }
 }
+
+/* ---------- Library check ---------- */
+
+.soundry-library .soundry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+  padding: 12px;
+}
+
+.soundry-library .lib-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--s-muted);
+}
+.soundry-library .lib-empty > i { font-size: 32px; color: var(--s-accent); }
+.soundry-library .lib-empty p { margin: 0; max-width: 340px; }
+
+.soundry-library .lib-summary { display: flex; gap: 6px; flex-wrap: wrap; }
+.soundry-library .chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--s-line);
+  background: var(--s-surface);
+  font-size: 12px;
+  color: var(--s-muted);
+}
+.soundry-library .chip b { color: var(--s-text); }
+.soundry-library .chip.bad { border-color: var(--s-danger); }
+.soundry-library .chip.bad b { color: var(--s-danger); }
+.soundry-library .chip.warn { border-color: var(--s-accent); }
+.soundry-library .chip.warn b { color: var(--s-accent); }
+
+.soundry-library .lib-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  border: none;
+  background: none;
+  font-size: 12px;
+}
+.soundry-library .lib-table tr { background: none; border-bottom: 1px solid var(--s-line); }
+.soundry-library .lib-table tr:nth-child(odd) { background: none; }
+.soundry-library .lib-table td { padding: 8px 6px; vertical-align: middle; color: var(--s-text); }
+.soundry-library .lib-state {
+  display: inline-block;
+  min-width: 74px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  text-align: center;
+  background: var(--s-raised);
+  color: var(--s-muted);
+}
+.soundry-library .lib-missing .lib-state,
+.soundry-library .lib-unreachable .lib-state { background: color-mix(in srgb, var(--s-danger) 25%, transparent); color: #ff9a9d; }
+.soundry-library .lib-heavy .lib-state { background: rgba(242, 193, 78, .16); color: var(--s-accent); }
+.soundry-library .lib-track { font-weight: 600; line-height: 1.35; }
+.soundry-library .lib-path { color: var(--s-muted); font-size: 11px; word-break: break-all; }
+.soundry-library .lib-size { white-space: nowrap; text-align: right; }
+.soundry-library .lib-size small { display: block; color: var(--s-muted); font-size: 10px; }
+.soundry-library .lib-action { width: 1%; white-space: nowrap; text-align: right; }
+.soundry-library .lib-busy,
+.soundry-library .lib-note { color: var(--s-muted); font-size: 11px; }
+.soundry-library .lib-busy { color: var(--s-accent); }
+
+/* ---------- Moods row ---------- */
+
+.soundry-board .soundry-moods {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-radius);
+  background: var(--s-surface);
+}
+.soundry-board .soundry-moods .soundry-heading { margin-right: 4px; }
+.soundry-board .soundry-moods-empty { font-size: 12px; color: var(--s-muted); }
+
+.soundry-board button.soundry-mood {
+  flex: 0 0 auto;
+  width: auto;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--s-line);
+  border-radius: 999px;
+  background: var(--s-raised);
+  color: var(--s-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 26px;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.soundry-board button.soundry-mood:hover { border-color: var(--mood-color, var(--s-line-strong)); }
+.soundry-board button.soundry-mood .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mood-color); }
+.soundry-board button.soundry-mood .auto { font-size: 9px; color: var(--s-muted); margin: 0; }
+.soundry-board button.soundry-mood.active {
+  border-color: var(--mood-color);
+  background: color-mix(in srgb, var(--mood-color) 30%, var(--s-surface));
+  box-shadow: 0 0 0 1px var(--mood-color) inset;
+}
+.soundry-board button.soundry-mood.add { margin-left: auto; background: transparent; color: var(--s-muted); border-style: dashed; }
+.soundry-board button.soundry-mood.add:hover { color: var(--s-text); border-color: var(--s-accent); }
+
+.soundry-scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; max-height: 160px; overflow: auto; }
+.soundry-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }

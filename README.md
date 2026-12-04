@@ -23,6 +23,19 @@ A Stream Deck-style grid of big buttons for the GM. Open it from the **Soundry b
 
 The layout is saved in the world, so it is the same for every GM.
 
+### Looping
+
+Each button has a loop toggle in its top corner.
+
+- **Track buttons** switch the track's own repeat on or off.
+- **Playlist buttons** cycle through three modes: **Loop playlist** (Foundry's normal behaviour, it goes round forever), **Loop track** (the current track repeats without a gap) and **No loop** (the playlist stops after its last track).
+
+### Moods
+
+The **Moods** row on the board switches everything at once. Play the music and ambience you want, click **Save mood** and name it. Clicking a mood later fades out everything that isn't part of it and starts what is; anything already playing that belongs to the mood keeps going.
+
+Right-click a mood to rename it, change its colour, re-save it from what's playing now, or have it play automatically **when combat starts**, **when combat ends**, or when particular scenes are activated.
+
 ## Mixer
 
 Open it from the **Mixer** button on the board, the Ambient Sound controls, or a keybinding.
@@ -36,6 +49,15 @@ Signal flow on every computer: **track → playlist → bus → master → that 
 - **Host and Players:** two sliders on the Master strip. **Host** sets the overall level GMs hear, and **Players** sets the overall level everyone else hears.
 
 Levels are shared through world settings, so every client applies them live. Only Soundry-routed playlist audio passes through the mixer; ambient sounds placed on scenes don't yet.
+
+## Library check and conversion
+
+Open **Library** on the board (or **Check library** in the module settings) and click **Check library**. Soundry checks every track in every playlist and lists:
+
+- **Missing** files (the track points at a file that isn't there). **Remove** deletes those tracks from their playlists, after a confirmation.
+- **Heavy** files: lossless files over 8 MB, or any file over 20 MB. These cost your players the most bandwidth.
+
+**Convert** makes an Ogg Opus copy (160 kbps) next to the original, in your own browser, and switches the track to it. A 55 MB FLAC becomes about 5.5 MB in a few seconds and sounds the same. The original file is kept, so you can delete it from your Data folder yourself once you're happy. Tracks longer than 20 minutes are skipped, because decoding them would need too much memory.
 
 ## Crossfade and preload
 
