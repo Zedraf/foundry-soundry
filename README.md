@@ -33,7 +33,7 @@ Signal flow on every computer: **track → playlist → bus → master → that 
 - **Busses:** Music, Ambience and Effects to start with. Add more with **+ Bus**, and right-click a bus to rename, recolour or delete it. Each bus has a fader and a mute.
 - **Routing:** right-click a board button and pick its bus. A playlist's bus applies to all its tracks unless a track has its own. Changing a bus re-routes sound that is already playing.
 - **Master:** one fader after all busses.
-- **Output matrix:** one row per bus plus Master, one column per user (the GM is marked Host). Each cell scales that bus for that person only. For example, set Effects to 0% for one player, or keep the host's music quieter while running the game.
+- **Host and Players:** every bus (and Master) has two small trims under its fader. **Host** sets what GMs hear from it and **Players** sets what everyone else hears. For example, keep Effects at full for players but quieter for yourself.
 
 Levels are shared through world settings, so every client applies them live. Only Soundry-routed playlist audio passes through the mixer; ambient sounds placed on scenes don't yet.
 
@@ -67,6 +67,6 @@ Each playing sound shows `streamed` or `buffered`.
 1. Streaming by default
 2. Crossfade and preload between playlist tracks
 3. Soundry board
-4. Mixer with button faders, busses, master and output matrix (this version)
+4. Mixer with button faders, busses, master and Host/Players levels (this version)
 5. Moods with crossfades, scene and combat triggers, GM panel
 6. Ambience layers, darkness triggers, settings

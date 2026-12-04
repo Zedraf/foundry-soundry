@@ -88,7 +88,7 @@
 .soundry-strips { display: flex; gap: 10px; align-items: stretch; overflow-x: auto; padding-bottom: 4px; }
 .soundry-strip {
   --bus-color: #3b82f6;
-  flex: 0 0 84px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  flex: 0 0 100px; display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 8px 6px; border-radius: 10px;
   background: rgba(0,0,0,.25); border-top: 4px solid var(--bus-color);
 }
@@ -104,16 +104,9 @@
 .soundry-strip.muted .strip-mute { background: #8b1e2d; color: #fff; }
 .soundry-add-bus { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-style: dashed; }
 
-.soundry-section { margin: 0; font-size: 14px; border: 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-.soundry-section span { font-size: 11px; font-weight: 400; opacity: .7; }
-.soundry-matrix-wrap { overflow-x: auto; }
-.soundry-matrix { border-collapse: collapse; width: 100%; font-size: 12px; }
-.soundry-matrix th, .soundry-matrix td { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: center; white-space: nowrap; }
-.soundry-matrix tbody th { text-align: left; font-weight: 700; }
-.soundry-matrix .chip { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--bus-color); vertical-align: -1px; }
-.soundry-matrix .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: #6b7280; }
-.soundry-matrix .dot.on { background: #22c55e; }
-.soundry-matrix .role { font-size: 9px; padding: 0 4px; border-radius: 4px; background: rgba(255,210,74,.25); }
-.soundry-matrix td { min-width: 96px; }
-.soundry-matrix .matrix-fader { width: 64px; height: 12px; margin: 0; vertical-align: middle; accent-color: #ffd24a; }
-.soundry-matrix .matrix-value { display: inline-block; width: 34px; font-size: 10px; text-align: right; font-variant-numeric: tabular-nums; opacity: .85; }
+.soundry-strip .strip-sends { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: 2px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.1); }
+.soundry-strip .strip-send { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 4px; font-size: 10px; }
+.soundry-strip .strip-send span { opacity: .8; }
+.soundry-strip .strip-send em { font-style: normal; font-variant-numeric: tabular-nums; opacity: .85; text-align: right; }
+.soundry-strip .strip-send .send-fader { grid-column: 1 / -1; width: 100%; height: 12px; margin: 0; accent-color: var(--bus-color); }
+.soundry-mixer .soundry-hint { margin: 0; }

@@ -6,9 +6,9 @@
  *
  *   track gain -> playlist gain -> bus gain -> master gain -> Foundry channel gain -> speakers
  *
- * Bus and master levels are shared. The matrix holds one extra level per
- * bus (and for master) per user, so each person's browser applies its own
- * column. The GM edits everything; players only hear the result.
+ * Bus and master levels are shared. Each bus (and master) also has a Host
+ * level and a Players level: GM browsers apply the Host one, everyone else
+ * the Players one. The GM edits everything; players only hear the result.
  */
 import { MODULE_ID } from "./crossfade.js";
 
@@ -25,6 +25,8 @@ const DEFAULT_MIXER = {
   ],
   matrix: {}
 };
+
+const ROLES = [{ id: "host", name: "Host" }, { id: "players", name: "Players" }];
 
 /* -------------------------------------------- */
 /*  Helpers                                     */
@@ -60,9 +62,14 @@ export function getMixer() {
 
 const saveMixer = throttle(m => game.settings.set(MODULE_ID, SETTING, m), 150);
 
-/** Level of a matrix cell: row is a bus id or MASTER, column is a user id. */
-export function cell(mixer, row, userId) {
-  const v = mixer.matrix?.[row]?.[userId];
+/** Which output this browser is: the host (any GM) or a player. */
+export function myRole() {
+  return game.user.isGM ? "host" : "players";
+}
+
+/** Output level for a bus (or MASTER) for the host or the players. */
+export function cell(mixer, row, role) {
+  const v = mixer.matrix?.[row]?.[role];
   return Number.isFinite(v) ? v : 1;
 }
 
@@ -161,7 +168,7 @@ export class Graph {
   /** Push current levels into every node for this user. */
   static applyLevels() {
     const mixer = getMixer();
-    const me = game.user.id;
+    const me = myRole();
     const busById = new Map(mixer.busses.map(b => [b.id, b]));
     for (const g of this.contexts.values()) {
       this.#set(g.master, mixer.master * cell(mixer, MASTER, me));
@@ -194,7 +201,7 @@ export class MixerApp extends ApplicationV2 {
     classes: ["soundry-mixer"],
     tag: "section",
     window: { title: "Soundry mixer", icon: "fa-solid fa-sliders", resizable: true },
-    position: { width: 820, height: "auto" }
+    position: { width: 560, height: "auto" }
   };
 
   static #instance;
@@ -212,26 +219,26 @@ export class MixerApp extends ApplicationV2 {
   dragging = false;
 
   async _prepareContext() {
-    return { mixer: getMixer(), users: game.users.contents.sort((a, b) => (b.isGM - a.isGM) || a.name.localeCompare(b.name)) };
+    return { mixer: getMixer() };
   }
 
-  async _renderHTML({ mixer, users }) {
+  async _renderHTML({ mixer }) {
+    const send = (row, role) => {
+      const v = cell(mixer, row, role.id);
+      return `<label class="strip-send"><span>${role.name}</span>
+        <input type="range" class="send-fader" min="0" max="1" step="0.01" value="${toInput(v)}" data-row="${row}" data-role="${role.id}">
+        <em>${pct(v)}</em></label>`;
+    };
     const strip = (id, name, level, color, muted, isMaster = false) => `
       <div class="soundry-strip ${isMaster ? "master" : ""} ${muted ? "muted" : ""}" data-bus="${id}" style="--bus-color:${escape(color)}">
         <div class="strip-name" title="${isMaster ? "" : "Right-click to rename, recolour or delete"}">${escape(name)}</div>
         <div class="strip-value">${pct(level)}</div>
         <input type="range" class="strip-fader" min="0" max="1" step="0.01" value="${toInput(level)}" data-bus="${id}">
         ${isMaster ? "" : `<button type="button" class="strip-mute" data-bus="${id}" title="Mute">${muted ? "Muted" : "Mute"}</button>`}
+        <div class="strip-sends">${ROLES.map(r => send(id, r)).join("")}</div>
       </div>`;
     const strips = mixer.busses.map(b => strip(b.id, b.name, b.level, b.color, b.muted)).join("")
       + strip(MASTER, "Master", mixer.master, "#e5e7eb", false, true);
-
-    const head = users.map(u => `<th title="${u.active ? "Online" : "Offline"}"><span class="dot ${u.active ? "on" : ""}"></span>${escape(u.name)}${u.isGM ? ' <span class="role">Host</span>' : ""}</th>`).join("");
-    const rows = [...mixer.busses.map(b => ({ id: b.id, name: b.name, color: b.color })), { id: MASTER, name: "Master", color: "#e5e7eb" }]
-      .map(r => `<tr><th style="--bus-color:${escape(r.color)}"><span class="chip"></span>${escape(r.name)}</th>${users.map(u => {
-        const v = cell(mixer, r.id, u.id);
-        return `<td><input type="range" class="matrix-fader" min="0" max="1" step="0.01" value="${toInput(v)}" data-row="${r.id}" data-user="${u.id}"><span class="matrix-value">${pct(v)}</span></td>`;
-      }).join("")}</tr>`).join("");
 
     const el = document.createElement("div");
     el.className = "soundry-mixer-body";
@@ -239,8 +246,7 @@ export class MixerApp extends ApplicationV2 {
       <div class="soundry-strips">${strips}
         <button type="button" class="soundry-add-bus" title="Add a bus"><i class="fa-solid fa-plus"></i><span>Bus</span></button>
       </div>
-      <h3 class="soundry-section">Output matrix <span>How loud each bus is for each person. Everyone's own volume sliders still apply after this.</span></h3>
-      <div class="soundry-matrix-wrap"><table class="soundry-matrix"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+      <p class="soundry-hint">The big fader sets a bus for everyone. <strong>Host</strong> and <strong>Players</strong> trim what you and your players hear from it. Each person's own Foundry volume sliders still apply after this.</p>`;
     return el;
   }
 
@@ -278,14 +284,14 @@ export class MixerApp extends ApplicationV2 {
 
     root.querySelector(".soundry-add-bus")?.addEventListener("click", () => this.#addBus());
 
-    root.querySelectorAll(".matrix-fader").forEach(input => {
+    root.querySelectorAll(".send-fader").forEach(input => {
       input.addEventListener("pointerdown", startDrag);
       input.addEventListener("change", endDrag);
       input.addEventListener("input", () => {
         const level = toVolume(input.value);
         input.nextElementSibling.textContent = pct(level);
         const m = getMixer();
-        (m.matrix[input.dataset.row] ??= {})[input.dataset.user] = level;
+        (m.matrix[input.dataset.row] ??= {})[input.dataset.role] = level;
         saveMixer(m);
       });
     });
@@ -385,8 +391,6 @@ export function installMixer() {
   };
   Hooks.on("updatePlaylist", onDocChange);
   Hooks.on("updatePlaylistSound", onDocChange);
-  Hooks.on("updateUser", (user, change) => { if ("active" in change) MixerApp.refresh(); });
-  Hooks.on("userConnected", () => MixerApp.refresh());
 
   Hooks.on("getSceneControlButtons", controls => {
     if (!game.user.isGM || !controls.sounds) return;
