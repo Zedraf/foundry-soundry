@@ -133,7 +133,7 @@ export class SoundBoard extends ApplicationV2 {
         <i class="fa-solid ${info.playing ? "fa-stop" : icon} state"></i>
         <span class="label">${escape(pad.label || info.defaultLabel)}</span>
         <span class="sub">${escape(info.sub ?? "")}</span>
-        <input type="range" class="pad-fader" min="0" max="1" step="0.01" value="${toInput(info.level)}" title="Level" data-slot="${i}">
+        <input type="range" class="pad-fader" min="0" max="1" step="0.01" value="${toInput(info.level)}" style="--fill:${toInput(info.level) * 100}%" title="Level" data-slot="${i}">
         <span class="progress"><span class="bar" data-slot="${i}"></span></span>
       </div>`;
     }
@@ -199,6 +199,7 @@ export class SoundBoard extends ApplicationV2 {
     const info = resolvePad(pad);
     if (!info?.doc) return;
     const level = toVolume(fader.value);
+    fader.style.setProperty("--fill", `${fader.value * 100}%`);
     fader.closest(".soundry-pad").querySelector(".pad-level").textContent = pct(level);
     if (info.kind === "track") {
       if (info.doc.sound?.playing) info.doc.sound.fade(level, { duration: 60 });

@@ -226,14 +226,14 @@ export class MixerApp extends ApplicationV2 {
     const send = (row, role) => {
       const v = cell(mixer, row, role.id);
       return `<label class="strip-send"><span>${role.name}</span>
-        <input type="range" class="send-fader" min="0" max="1" step="0.01" value="${toInput(v)}" data-row="${row}" data-role="${role.id}">
+        <input type="range" class="send-fader" min="0" max="1" step="0.01" value="${toInput(v)}" style="--fill:${toInput(v) * 100}%" data-row="${row}" data-role="${role.id}">
         <em>${pct(v)}</em></label>`;
     };
     const strip = (id, name, level, color, muted, isMaster = false) => `
       <div class="soundry-strip ${isMaster ? "master" : ""} ${muted ? "muted" : ""}" data-bus="${id}" style="--bus-color:${escape(color)}">
         <div class="strip-name" title="${isMaster ? "" : "Right-click to rename, recolour or delete"}">${escape(name)}</div>
         <div class="strip-value">${pct(level)}</div>
-        <input type="range" class="strip-fader" min="0" max="1" step="0.01" value="${toInput(level)}" data-bus="${id}">
+        <input type="range" class="strip-fader" min="0" max="1" step="0.01" value="${toInput(level)}" style="--fill:${toInput(level) * 100}%" data-bus="${id}">
         ${isMaster ? "" : `<button type="button" class="strip-mute" data-bus="${id}" title="Mute">${muted ? "Muted" : "Mute"}</button>`}
         ${isMaster ? `<div class="strip-sends">${ROLES.map(r => send(id, r)).join("")}</div>` : ""}
       </div>`;
@@ -262,6 +262,7 @@ export class MixerApp extends ApplicationV2 {
       input.addEventListener("change", endDrag);
       input.addEventListener("input", () => {
         const level = toVolume(input.value);
+        input.style.setProperty("--fill", `${input.value * 100}%`);
         input.closest(".soundry-strip").querySelector(".strip-value").textContent = pct(level);
         const m = getMixer();
         if (input.dataset.bus === MASTER) m.master = level;
@@ -289,6 +290,7 @@ export class MixerApp extends ApplicationV2 {
       input.addEventListener("change", endDrag);
       input.addEventListener("input", () => {
         const level = toVolume(input.value);
+        input.style.setProperty("--fill", `${input.value * 100}%`);
         input.nextElementSibling.textContent = pct(level);
         const m = getMixer();
         (m.matrix[input.dataset.row] ??= {})[input.dataset.role] = level;

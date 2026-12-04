@@ -110,3 +110,42 @@
 .soundry-strip .strip-send em { font-style: normal; font-variant-numeric: tabular-nums; opacity: .85; text-align: right; }
 .soundry-strip .strip-send .send-fader { grid-column: 1 / -1; width: 100%; height: 12px; margin: 0; accent-color: var(--bus-color); }
 .soundry-mixer .soundry-hint { margin: 0; }
+
+/* ---------- Faders: filled tracks and real caps ---------- */
+.soundry-board input[type="range"].pad-fader,
+.soundry-mixer input[type="range"].strip-fader,
+.soundry-mixer input[type="range"].send-fader {
+  -webkit-appearance: none; appearance: none;
+  --track: rgba(255,255,255,.12);
+  border: 0; border-radius: 999px; outline: none; padding: 0;
+  background: linear-gradient(to right, var(--fill-color) 0 var(--fill, 100%), var(--track) var(--fill, 100%) 100%);
+}
+.soundry-board input[type="range"].pad-fader { --fill-color: #ffd24a; height: 6px; }
+.soundry-mixer input[type="range"].send-fader { --fill-color: var(--bus-color); height: 6px; }
+.soundry-mixer input[type="range"].strip-fader {
+  --fill-color: var(--bus-color);
+  writing-mode: vertical-lr; direction: rtl;
+  width: 12px; height: 170px; border-radius: 6px;
+  background: linear-gradient(to top, var(--fill-color) 0 var(--fill, 100%), var(--track) var(--fill, 100%) 100%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.35);
+}
+.soundry-board input[type="range"].pad-fader::-webkit-slider-thumb,
+.soundry-mixer input[type="range"].send-fader::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
+  background: #fff; border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.6); cursor: pointer;
+}
+.soundry-mixer input[type="range"].strip-fader::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 34px; height: 14px; border-radius: 3px;
+  background: linear-gradient(#f3f4f6, #9ca3af); border: 0;
+  box-shadow: 0 2px 4px rgba(0,0,0,.6), inset 0 -1px 0 rgba(0,0,0,.4), inset 0 6px 0 -5px #111;
+  cursor: grab;
+}
+.soundry-board input[type="range"].pad-fader::-moz-range-thumb,
+.soundry-mixer input[type="range"].send-fader::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
+.soundry-mixer input[type="range"].strip-fader::-moz-range-thumb { width: 34px; height: 14px; border-radius: 3px; background: #d1d5db; border: 0; }
+.soundry-strip.muted input[type="range"].strip-fader { --fill-color: #6b7280; }
+.soundry-board input[type="range"].pad-fader::-webkit-slider-runnable-track,
+.soundry-mixer input[type="range"].strip-fader::-webkit-slider-runnable-track,
+.soundry-mixer input[type="range"].send-fader::-webkit-slider-runnable-track {
+  background: transparent; border: 0; box-shadow: none; height: 100%; width: 100%;
+}
