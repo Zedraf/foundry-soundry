@@ -83,68 +83,228 @@ export async function applyMood(idOrName) {
   if (docs.length < mood.items.length) ui.notifications.warn(`Soundry: some of "${mood.name}" no longer exists and was skipped.`);
 }
 
-/** Save what's playing as a new mood. */
-export async function saveCurrentAsMood() {
-  const items = captureNow();
-  if (!items.length) return ui.notifications.info("Soundry: play the music and ambience you want first, then save them as a mood.");
+/** Create a mood (from what's playing, if anything) and open it for editing. */
+export async function newMood() {
   const data = getMoods();
-  const name = await DialogV2.prompt({
-    window: { title: "Save mood" },
-    content: `<div class="form-group"><label>Name</label><input type="text" name="name" placeholder="Tavern, Battle, Dungeon…" autofocus></div>
-      <p class="hint">Saves what's playing now: ${escape(describe(items).join(", "))}</p>`,
-    ok: { label: "Save", icon: "fa-solid fa-check", callback: (ev, button) => button.form.elements.name.value.trim() },
-    rejectClose: false
-  });
-  if (!name) return;
-  const mood = { id: foundry.utils.randomID(), name, color: COLORS[data.list.length % COLORS.length], items, trigger: "", scenes: [] };
+  const items = captureNow();
+  const mood = { id: foundry.utils.randomID(), name: `Mood ${data.list.length + 1}`, color: COLORS[data.list.length % COLORS.length], items, trigger: "", scenes: [] };
   data.list.push(mood);
-  data.active = mood.id;
-  return saveMoods(data);
+  await saveMoods(data);
+  MoodEditor.open(mood.id);
 }
 
-/** Edit a mood: name, colour, automatic triggers, or re-capture what's playing. */
-export async function editMood(id) {
+/** Change one mood and save. */
+async function updateMood(id, change) {
   const data = getMoods();
   const mood = data.list.find(m => m.id === id);
   if (!mood) return;
-  const triggers = [["", "Only when I click it"], ["combatStart", "When combat starts"], ["combatEnd", "When combat ends"]];
-  const scenes = game.scenes.contents.map(s => `<label class="soundry-check"><input type="checkbox" name="scene" value="${s.id}" ${mood.scenes?.includes(s.id) ? "checked" : ""}> ${escape(s.name)}</label>`).join("");
-  const content = `
-    <div class="form-group"><label>Name</label><input type="text" name="name" value="${escape(mood.name)}"></div>
-    <div class="form-group"><label>Colour</label><input type="color" name="color" value="${escape(mood.color)}"></div>
-    <div class="form-group"><label>Play automatically</label><select name="trigger">${triggers.map(([v, l]) => `<option value="${v}" ${mood.trigger === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-    ${scenes ? `<div class="form-group stacked"><label>Also play when these scenes are activated</label><div class="soundry-scenes">${scenes}</div></div>` : ""}
-    <p class="hint">Plays: ${escape(describe(mood.items).join(", ") || "nothing")}</p>`;
-  const result = await DialogV2.wait({
-    window: { title: `Edit mood: ${mood.name}` },
-    position: { width: 420 },
-    content,
-    buttons: [
-      { action: "save", label: "Save", icon: "fa-solid fa-check", default: true,
-        callback: (ev, button) => {
-          const f = button.form.elements;
-          return { name: f.name.value.trim() || mood.name, color: f.color.value, trigger: f.trigger.value,
-            scenes: [...button.form.querySelectorAll('input[name="scene"]:checked')].map(i => i.value) };
-        } },
-      { action: "recapture", label: "Use what's playing now", icon: "fa-solid fa-camera", callback: () => "recapture" },
-      { action: "delete", label: "Delete", icon: "fa-solid fa-trash", callback: () => "delete" }
-    ],
-    rejectClose: false
-  });
-  if (!result) return;
-  if (result === "delete") {
-    data.list = data.list.filter(m => m.id !== id);
-    if (data.active === id) data.active = null;
-  } else if (result === "recapture") {
-    const items = captureNow();
-    if (!items.length) return ui.notifications.info("Soundry: nothing is playing, so the mood was left as it was.");
-    mood.items = items;
-  } else {
-    // A trigger belongs to one mood at a time.
-    if (result.trigger) for (const m of data.list) if (m !== mood && m.trigger === result.trigger) m.trigger = "";
-    Object.assign(mood, result);
+  change(mood, data);
+  await saveMoods(data);
+}
+
+/** Add a playlist or track to a mood (ignores duplicates and other document types). */
+export async function addToMood(id, uuid) {
+  const doc = uuid && fromUuidSync(uuid);
+  if (!doc || !["Playlist", "PlaylistSound"].includes(doc.documentName)) {
+    return ui.notifications.warn("Soundry: drop a playlist or a track onto a mood.");
   }
-  return saveMoods(data);
+  return updateMood(id, mood => { if (!mood.items.some(i => i.uuid === uuid)) mood.items.push({ uuid }); });
+}
+
+export async function removeFromMood(id, uuid) {
+  return updateMood(id, mood => { mood.items = mood.items.filter(i => i.uuid !== uuid); });
+}
+
+/** Read a playlist or track uuid from a drag: Foundry's sidebar, or a Soundry board button. */
+export function uuidFromDrop(event) {
+  try {
+    const data = JSON.parse(event.dataTransfer.getData("text/plain"));
+    if (["Playlist", "PlaylistSound"].includes(data.type) && data.uuid) return data.uuid;
+    if (data.soundryPad !== undefined && data.uuid) return data.uuid;
+  } catch { /* not ours */ }
+  return null;
+}
+
+/** Window for building a mood: drag things in, or tick them in the library list. */
+export class MoodEditor extends foundry.applications.api.ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    classes: ["soundry-mood-editor"],
+    tag: "section",
+    window: { title: "Edit mood", icon: "fa-solid fa-masks-theater", resizable: true },
+    position: { width: 720, height: 600 }
+  };
+
+  static open(id) {
+    const existing = foundry.applications.instances.get(`soundry-mood-${id}`);
+    if (existing) return existing.render({ force: true });
+    return new this({ id: `soundry-mood-${id}`, moodId: id }).render({ force: true });
+  }
+
+  constructor(options) {
+    super(options);
+    this.moodId = options.moodId;
+    this.expanded = new Set();
+    this.filter = "";
+  }
+
+  get mood() { return getMoods().list.find(m => m.id === this.moodId); }
+
+  get title() { return `Mood: ${this.mood?.name ?? ""}`; }
+
+  async _prepareContext() { return {}; }
+
+  async _renderHTML() {
+    const mood = this.mood;
+    const el = document.createElement("div");
+    el.className = "soundry-body";
+    if (!mood) { el.innerHTML = `<p class="soundry-hint">This mood was deleted.</p>`; return el; }
+    const included = new Set(mood.items.map(i => i.uuid));
+
+    const items = mood.items.map(i => {
+      const doc = fromUuidSync(i.uuid);
+      const kind = doc?.documentName === "Playlist" ? "playlist" : "track";
+      const name = doc ? doc.name : "Missing";
+      const sub = !doc ? "Deleted" : kind === "playlist" ? `Whole playlist · ${doc.sounds.size} tracks` : doc.parent.name;
+      return `<li class="me-item ${doc ? "" : "missing"}">
+        <i class="fa-solid ${kind === "playlist" ? "fa-list" : "fa-music"}"></i>
+        <span class="me-name">${escape(name)}<small>${escape(sub)}</small></span>
+        <button type="button" class="me-remove" data-remove="${escape(i.uuid)}" title="Take out of this mood"><i class="fa-solid fa-xmark"></i></button>
+      </li>`;
+    }).join("");
+
+    const library = game.playlists.contents.sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)).map(p => {
+      const whole = included.has(p.uuid);
+      const open = this.expanded.has(p.id);
+      const tracks = p.sounds.contents.sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name)).map(ps => `
+        <li class="me-track" data-name="${escape(ps.name.toLowerCase())}" draggable="true" data-drag="${escape(ps.uuid)}">
+          <label><input type="checkbox" data-uuid="${escape(ps.uuid)}" ${included.has(ps.uuid) ? "checked" : ""}> ${escape(ps.name)}</label>
+        </li>`).join("");
+      return `<li class="me-playlist ${open ? "open" : ""}" data-playlist="${p.id}" data-name="${escape(p.name.toLowerCase())}">
+        <div class="me-row" draggable="true" data-drag="${escape(p.uuid)}">
+          <button type="button" class="me-caret" data-toggle="${p.id}" title="Show tracks"><i class="fa-solid fa-chevron-right"></i></button>
+          <label><input type="checkbox" data-uuid="${escape(p.uuid)}" ${whole ? "checked" : ""}> <b>${escape(p.name)}</b></label>
+          <small>${p.sounds.size}</small>
+        </div>
+        <ul class="me-tracks">${tracks}</ul>
+      </li>`;
+    }).join("");
+
+    const triggers = [["", "Only when I click it"], ["combatStart", "When combat starts"], ["combatEnd", "When combat ends"]];
+    const scenes = game.scenes.contents.map(s => `<label class="soundry-check"><input type="checkbox" data-scene="${s.id}" ${mood.scenes?.includes(s.id) ? "checked" : ""}> ${escape(s.name)}</label>`).join("");
+
+    el.innerHTML = `
+      <div class="me-head">
+        <input type="color" class="me-color" value="${escape(mood.color)}" title="Colour">
+        <input type="text" class="me-title" value="${escape(mood.name)}" placeholder="Mood name">
+        <button type="button" class="soundry-btn" data-action-play title="Switch to this mood now"><i class="fa-solid fa-play"></i> Play</button>
+        <button type="button" class="soundry-btn danger" data-action-delete title="Delete this mood"><i class="fa-solid fa-trash"></i></button>
+      </div>
+      <div class="me-cols">
+        <section class="me-panel me-drop">
+          <header><span class="soundry-heading">In this mood</span>
+            <button type="button" class="soundry-btn small" data-action-capture title="Replace the list with whatever is playing right now"><i class="fa-solid fa-camera"></i> Use what's playing</button></header>
+          <ul class="me-items">${items || `<li class="me-empty"><i class="fa-solid fa-hand-pointer"></i>Drag playlists or tracks here, from this window, the Playlists sidebar or your board. Or tick them in the list.</li>`}</ul>
+        </section>
+        <section class="me-panel">
+          <header><span class="soundry-heading">Playlists</span>
+            <input type="search" class="me-filter" placeholder="Find a track…" value="${escape(this.filter)}"></header>
+          <ul class="me-library">${library}</ul>
+        </section>
+      </div>
+      <div class="me-auto">
+        <label class="me-auto-row"><span>Play automatically</span>
+          <select class="me-trigger">${triggers.map(([v, l]) => `<option value="${v}" ${mood.trigger === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        ${scenes ? `<details class="me-scenes" ${mood.scenes?.length ? "open" : ""}><summary>Also play when these scenes are activated${mood.scenes?.length ? ` (${mood.scenes.length})` : ""}</summary><div class="soundry-scenes">${scenes}</div></details>` : ""}
+      </div>`;
+    return el;
+  }
+
+  _replaceHTML(result, content) {
+    const scroll = content.querySelector(".me-library")?.scrollTop ?? 0;
+    const itemsScroll = content.querySelector(".me-items")?.scrollTop ?? 0;
+    content.replaceChildren(result);
+    content.querySelector(".me-library").scrollTop = scroll;
+    const list = content.querySelector(".me-items");
+    if (list) list.scrollTop = itemsScroll;
+  }
+
+  _onRender() {
+    const root = this.element;
+    const id = this.moodId;
+    if (!this.mood) return;
+    this.#applyFilter();
+
+    root.querySelector(".me-title").addEventListener("change", ev => updateMood(id, m => { m.name = ev.target.value.trim() || m.name; }));
+    root.querySelector(".me-color").addEventListener("change", ev => updateMood(id, m => { m.color = ev.target.value; }));
+    root.querySelector(".me-trigger").addEventListener("change", ev => updateMood(id, (m, data) => {
+      if (ev.target.value) for (const other of data.list) if (other !== m && other.trigger === ev.target.value) other.trigger = "";
+      m.trigger = ev.target.value;
+    }));
+    root.querySelectorAll("[data-scene]").forEach(box => box.addEventListener("change", () => updateMood(id, m => {
+      m.scenes = [...root.querySelectorAll("[data-scene]:checked")].map(b => b.dataset.scene);
+    })));
+    root.querySelector("[data-action-play]").addEventListener("click", () => applyMood(id));
+    root.querySelector("[data-action-delete]").addEventListener("click", async () => {
+      const ok = await DialogV2.confirm({ window: { title: "Delete mood" }, content: `<p>Delete the mood "${escape(this.mood.name)}"?</p>`, rejectClose: false });
+      if (!ok) return;
+      await updateMood(id, (m, data) => { data.list = data.list.filter(x => x.id !== id); if (data.active === id) data.active = null; });
+      this.close();
+    });
+    root.querySelector("[data-action-capture]").addEventListener("click", () => {
+      const items = captureNow();
+      if (!items.length) return ui.notifications.info("Soundry: nothing is playing right now.");
+      updateMood(id, m => { m.items = items; });
+    });
+    root.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => removeFromMood(id, b.dataset.remove)));
+    root.querySelectorAll(".me-library input[data-uuid]").forEach(box => box.addEventListener("change", () => {
+      if (box.checked) addToMood(id, box.dataset.uuid);
+      else removeFromMood(id, box.dataset.uuid);
+    }));
+    root.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", () => {
+      const pid = b.dataset.toggle;
+      if (this.expanded.has(pid)) this.expanded.delete(pid); else this.expanded.add(pid);
+      b.closest(".me-playlist").classList.toggle("open", this.expanded.has(pid));
+    }));
+    root.querySelector(".me-filter").addEventListener("input", ev => { this.filter = ev.target.value; this.#applyFilter(); });
+
+    // Drag rows from the library list into the mood.
+    root.querySelectorAll("[data-drag]").forEach(row => row.addEventListener("dragstart", ev => {
+      ev.stopPropagation();
+      const doc = fromUuidSync(row.dataset.drag);
+      ev.dataTransfer.setData("text/plain", JSON.stringify({ type: doc?.documentName, uuid: row.dataset.drag }));
+    }));
+    const zone = root.querySelector(".me-drop");
+    zone.addEventListener("dragover", ev => { ev.preventDefault(); zone.classList.add("drop-target"); });
+    zone.addEventListener("dragleave", ev => { if (!zone.contains(ev.relatedTarget)) zone.classList.remove("drop-target"); });
+    zone.addEventListener("drop", ev => {
+      ev.preventDefault();
+      zone.classList.remove("drop-target");
+      const uuid = uuidFromDrop(ev);
+      if (uuid) addToMood(id, uuid);
+    });
+  }
+
+  /** Show playlists and tracks whose names match the search box. */
+  #applyFilter() {
+    const q = this.filter.trim().toLowerCase();
+    this.element.querySelectorAll(".me-playlist").forEach(p => {
+      if (!q) {
+        p.hidden = false;
+        p.classList.toggle("open", this.expanded.has(p.dataset.playlist));
+        p.querySelectorAll(".me-track").forEach(t => { t.hidden = false; });
+        return;
+      }
+      const nameHit = p.dataset.name.includes(q);
+      let trackHits = 0;
+      p.querySelectorAll(".me-track").forEach(t => {
+        const hit = nameHit || t.dataset.name.includes(q);
+        t.hidden = !hit;
+        if (t.dataset.name.includes(q)) trackHits++;
+      });
+      p.hidden = !nameHit && !trackHits;
+      p.classList.toggle("open", trackHits > 0 || this.expanded.has(p.dataset.playlist));
+    });
+  }
 }
 
 /** HTML for the moods row on the board. */
@@ -154,22 +314,34 @@ export function moodsBarHTML() {
   const chips = list.map(m => {
     const auto = [label[m.trigger], m.scenes?.length ? `${m.scenes.length} scene${m.scenes.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
     return `<button type="button" class="soundry-mood ${m.id === active ? "active" : ""}" data-mood="${m.id}" style="--mood-color:${escape(m.color)}"
-      title="${escape(m.name)}${auto ? ` · also plays when: ${escape(auto)}` : ""} · Right-click to edit">
+      title="${escape(m.name)}${auto ? ` · also plays when: ${escape(auto)}` : ""} · Right-click to edit · Drop a playlist or track here to add it">
       <i class="dot"></i>${escape(m.name)}${auto ? ` <i class="fa-solid fa-bolt auto"></i>` : ""}</button>`;
   }).join("");
   return `<div class="soundry-moods">
     <span class="soundry-heading">Moods</span>
-    ${chips || `<span class="soundry-moods-empty">Play some music and ambience, then save it as a mood.</span>`}
-    <button type="button" class="soundry-mood add" data-mood-add title="Save what's playing now as a mood"><i class="fa-solid fa-plus"></i> Save mood</button>
+    ${chips || `<span class="soundry-moods-empty">A mood switches several playlists and tracks at once.</span>`}
+    <button type="button" class="soundry-mood add" data-mood-add title="Make a new mood (starting with whatever is playing now)"><i class="fa-solid fa-plus"></i> New mood</button>
   </div>`;
 }
 
 export function activateMoodsBar(root) {
   root.querySelectorAll("[data-mood]").forEach(chip => {
     chip.addEventListener("click", () => applyMood(chip.dataset.mood));
-    chip.addEventListener("contextmenu", ev => { ev.preventDefault(); editMood(chip.dataset.mood); });
+    chip.addEventListener("contextmenu", ev => { ev.preventDefault(); MoodEditor.open(chip.dataset.mood); });
+    chip.addEventListener("dragover", ev => { ev.preventDefault(); chip.classList.add("drop-target"); });
+    chip.addEventListener("dragleave", () => chip.classList.remove("drop-target"));
+    chip.addEventListener("drop", async ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      chip.classList.remove("drop-target");
+      const uuid = uuidFromDrop(ev);
+      if (!uuid) return;
+      await addToMood(chip.dataset.mood, uuid);
+      const mood = getMoods().list.find(m => m.id === chip.dataset.mood);
+      ui.notifications.info(`Soundry: added ${fromUuidSync(uuid)?.name} to ${mood?.name}.`);
+    });
   });
-  root.querySelector("[data-mood-add]")?.addEventListener("click", () => saveCurrentAsMood());
+  root.querySelector("[data-mood-add]")?.addEventListener("click", () => newMood());
 }
 
 function moodFor(trigger) {
@@ -179,6 +351,15 @@ function moodFor(trigger) {
 const isController = () => game.users.activeGM?.isSelf ?? false;
 
 export function installMoods() {
+  Hooks.on("soundryMoodsChanged", () => {
+    for (const app of foundry.applications.instances.values()) if (app instanceof MoodEditor && app.rendered) app.render();
+  });
+  // Track or playlist names and counts may change too.
+  const refreshEditors = foundry.utils.debounce(() => {
+    for (const app of foundry.applications.instances.values()) if (app instanceof MoodEditor && app.rendered) app.render();
+  }, 200);
+  for (const hook of ["createPlaylist", "deletePlaylist", "createPlaylistSound", "deletePlaylistSound"]) Hooks.on(hook, refreshEditors);
+
   Hooks.on("combatStart", () => {
     if (!game.user.isGM) return;
     const mood = moodFor("combatStart");
@@ -196,5 +377,5 @@ export function installMoods() {
   });
 
   const mod = game.modules.get(MODULE_ID);
-  if (mod) mod.api = { ...(mod.api ?? {}), applyMood, getMoods };
+  if (mod) mod.api = { ...(mod.api ?? {}), applyMood, getMoods, editMood: id => MoodEditor.open(id), addToMood };
 }
