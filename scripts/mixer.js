@@ -396,28 +396,39 @@ export function registerMixerSettings() {
   });
 }
 
+/**
+ * Seamless loops must be decoded into memory: a streamed <audio> element leaves a
+ * small gap each time it jumps back to the start, while an AudioBuffer loops exactly.
+ */
+function createSeamlessSound(ps) {
+  if (game.audio.locked) throw new Error("You may not call PlaylistSound#_createSound until after game audio is unlocked.");
+  if (!(ps.id && ps.path)) return null;
+  const sound = new foundry.audio.Sound(ps.path, { context: ps.context, forceBuffer: true });
+  sound.addEventListener("play", ps._onStart.bind(ps));
+  sound.addEventListener("end", ps._onEnd.bind(ps));
+  sound.addEventListener("stop", ps._onStop.bind(ps));
+  return sound;
+}
+
 export function installMixer() {
   const proto = CONFIG.PlaylistSound.documentClass.prototype;
   const original = proto._createSound;
-  const createSound = function (...args) {
-    const sound = original.apply(this, args);
+  const route = (ps, sound) => {
     if (sound) {
-      const dest = Graph.destinationFor(this);
+      const dest = Graph.destinationFor(ps);
       if (dest) sound.destination = dest;
     }
     return sound;
   };
+  const seamless = ps => !!ps.getFlag?.(MODULE_ID, "seamless");
   if (globalThis.libWrapper) {
     libWrapper.register(MODULE_ID, "CONFIG.PlaylistSound.documentClass.prototype._createSound", function (wrapped, ...args) {
-      const sound = wrapped(...args);
-      if (sound) {
-        const dest = Graph.destinationFor(this);
-        if (dest) sound.destination = dest;
-      }
-      return sound;
-    }, "WRAPPER");
+      return route(this, seamless(this) ? createSeamlessSound(this) : wrapped(...args));
+    }, "MIXED");
   } else {
-    proto._createSound = createSound;
+    proto._createSound = function (...args) {
+      return route(this, seamless(this) ? createSeamlessSound(this) : original.apply(this, args));
+    };
   }
 
   // Bus or gain flags changed on a playlist or track: reroute and relevel.

@@ -12,6 +12,7 @@ import { registerMixerSettings, installMixer } from "./mixer.js";
 import { installLoop } from "./loop.js";
 import { registerLibrarySettings, installLibrary } from "./library.js";
 import { registerMoodSettings, installMoods } from "./moods.js";
+import { installLoopMaker } from "./loopmaker.js";
 
 const SETTING = "streamThreshold";
 
@@ -76,6 +77,7 @@ Hooks.once("setup", () => {
   installBoard();
   installLibrary();
   installMoods();
+  installLoopMaker();
 });
 
 Hooks.once("ready", () => {

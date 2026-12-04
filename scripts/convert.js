@@ -19,6 +19,18 @@ export async function canConvert() {
   } catch { return false; }
 }
 
+/** Decode audio bytes at 48 kHz (what Opus needs). */
+export async function decodeAudio(bytes) {
+  const decoder = new OfflineAudioContext(2, 1, RATE);
+  const audio = await decoder.decodeAudioData(bytes);
+  if (audio.duration > MAX_CONVERT_SECONDS) {
+    const err = new Error(`Track is ${Math.round(audio.duration / 60)} minutes long; Soundry handles tracks up to ${MAX_CONVERT_SECONDS / 60} minutes.`);
+    err.tooLong = true;
+    throw err;
+  }
+  return audio;
+}
+
 /**
  * Convert audio bytes to an Ogg Opus Blob.
  * @param {ArrayBuffer} bytes      the original file
@@ -27,17 +39,18 @@ export async function canConvert() {
  * @param {(fraction:number)=>void} [options.onProgress]
  */
 export async function toOggOpus(bytes, { bitrate = 160000, onProgress } = {}) {
-  // Decoding through a 48 kHz context also resamples to what Opus needs.
-  const decoder = new OfflineAudioContext(2, 1, RATE);
-  const audio = await decoder.decodeAudioData(bytes);
-  if (audio.duration > MAX_CONVERT_SECONDS) {
-    const err = new Error(`Track is ${Math.round(audio.duration / 60)} minutes long; Soundry converts tracks up to ${MAX_CONVERT_SECONDS / 60} minutes.`);
-    err.tooLong = true;
-    throw err;
-  }
+  const audio = await decodeAudio(bytes);
   const channels = Math.min(2, audio.numberOfChannels);
   const planes = Array.from({ length: channels }, (_, c) => audio.getChannelData(c));
-  const total = audio.length;
+  return encodeOggOpus(planes, { inputRate: audio.sampleRate, bitrate, onProgress });
+}
+
+/**
+ * Encode 48 kHz planar samples (one Float32Array per channel) as an Ogg Opus Blob.
+ */
+export async function encodeOggOpus(planes, { inputRate = RATE, bitrate = 160000, onProgress } = {}) {
+  const channels = planes.length;
+  const total = planes[0].length;
 
   const packets = [];
   let preSkip = DEFAULT_PRESKIP;
@@ -74,7 +87,57 @@ export async function toOggOpus(bytes, { bitrate = 160000, onProgress } = {}) {
   if (failure) throw failure;
   onProgress?.(1);
 
-  return new Blob(muxOgg(packets, { channels, preSkip, inputRate: audio.sampleRate, totalSamples: total }), { type: "audio/ogg" });
+  return new Blob(muxOgg(packets, { channels, preSkip, inputRate, totalSamples: total }), { type: "audio/ogg" });
+}
+
+/* ---------- Seamless loops ---------- */
+
+/** First and last sample above the threshold (about -50 dB), so silent lead-ins and tails don't break the loop. */
+export function audibleRange(planes, threshold = 0.0032) {
+  const length = planes[0].length;
+  const loud = i => planes.some(p => Math.abs(p[i]) > threshold);
+  let start = 0, end = length;
+  while (start < length && !loud(start)) start++;
+  while (end > start && !loud(end - 1)) end--;
+  return start < end ? [start, end] : [0, length];
+}
+
+/**
+ * Chromium's Ogg Opus decoder (used by Chrome, Edge and Foundry's desktop app)
+ * drops the last pre-skip's worth of samples (312 at 48 kHz). Loop files carry
+ * that many extra samples, continuing from the loop start, so the decoded file
+ * ends exactly where the loop begins again.
+ */
+export function padForDecoder(planes, samples = DEFAULT_PRESKIP) {
+  return planes.map(p => {
+    const out = new Float32Array(p.length + samples);
+    out.set(p, 0);
+    out.set(p.subarray(0, samples), p.length);
+    return out;
+  });
+}
+
+/**
+ * Make a track loop without a seam: its last `blend` seconds are crossfaded
+ * (equal power) into its first `blend` seconds, and the loop restarts right
+ * after the blended part. Returns new planes, shorter by the blend length.
+ */
+export function makeSeamless(planes, { blend = 3, trim = true, rate = RATE } = {}) {
+  const [from, to] = trim ? audibleRange(planes) : [0, planes[0].length];
+  const length = to - from;
+  const n = Math.min(Math.round(blend * rate), Math.floor(length / 3));
+  const outLength = length - n;
+  const body = length - 2 * n;
+  return planes.map(src => {
+    const x = src.subarray(from, to);
+    const out = new Float32Array(outLength);
+    out.set(x.subarray(n, n + body), 0);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      out[body + i] = x[length - n + i] * Math.cos(t * Math.PI / 2) + x[i] * Math.sin(t * Math.PI / 2);
+    }
+    return out;
+  });
 }
 
 /* ---------- Ogg container ---------- */
