@@ -6,9 +6,9 @@
  *
  *   track gain -> playlist gain -> bus gain -> master gain -> Foundry channel gain -> speakers
  *
- * Bus and master levels are shared. Each bus (and master) also has a Host
- * level and a Players level: GM browsers apply the Host one, everyone else
- * the Players one. The GM edits everything; players only hear the result.
+ * Bus and master levels are shared. The master also has a Host level and a
+ * Players level: GM browsers apply the Host one, everyone else the Players
+ * one. The GM edits everything; players only hear the result.
  */
 import { MODULE_ID } from "./crossfade.js";
 
@@ -174,7 +174,7 @@ export class Graph {
       this.#set(g.master, mixer.master * cell(mixer, MASTER, me));
       for (const [id, node] of g.busses) {
         const bus = busById.get(id);
-        this.#set(node, bus && !bus.muted ? bus.level * cell(mixer, id, me) : 0);
+        this.#set(node, bus && !bus.muted ? bus.level : 0);
       }
       for (const [key, node] of g.playlists) {
         const playlist = game.playlists.get(key.split(":")[0]);
@@ -235,7 +235,7 @@ export class MixerApp extends ApplicationV2 {
         <div class="strip-value">${pct(level)}</div>
         <input type="range" class="strip-fader" min="0" max="1" step="0.01" value="${toInput(level)}" data-bus="${id}">
         ${isMaster ? "" : `<button type="button" class="strip-mute" data-bus="${id}" title="Mute">${muted ? "Muted" : "Mute"}</button>`}
-        <div class="strip-sends">${ROLES.map(r => send(id, r)).join("")}</div>
+        ${isMaster ? `<div class="strip-sends">${ROLES.map(r => send(id, r)).join("")}</div>` : ""}
       </div>`;
     const strips = mixer.busses.map(b => strip(b.id, b.name, b.level, b.color, b.muted)).join("")
       + strip(MASTER, "Master", mixer.master, "#e5e7eb", false, true);
@@ -246,7 +246,7 @@ export class MixerApp extends ApplicationV2 {
       <div class="soundry-strips">${strips}
         <button type="button" class="soundry-add-bus" title="Add a bus"><i class="fa-solid fa-plus"></i><span>Bus</span></button>
       </div>
-      <p class="soundry-hint">The big fader sets a bus for everyone. <strong>Host</strong> and <strong>Players</strong> trim what you and your players hear from it. Each person's own Foundry volume sliders still apply after this.</p>`;
+      <p class="soundry-hint">Bus faders set each bus for everyone. On Master, <strong>Host</strong> sets what you hear and <strong>Players</strong> sets what your players hear. Each person's own Foundry volume sliders still apply after this.</p>`;
     return el;
   }
 
