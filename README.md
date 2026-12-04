@@ -23,6 +23,20 @@ A Stream Deck-style grid of big buttons for the GM. Open it from the **Soundry b
 
 The layout is saved in the world, so it is the same for every GM.
 
+## Mixer
+
+Open it from the **Mixer** button on the board, the Ambient Sound controls, or a keybinding.
+
+Signal flow on every computer: **track → playlist → bus → master → that person's own Foundry volume sliders**.
+
+- **Button faders:** each board button has a level slider. On a track button it sets the track's volume. On a playlist button it sets a gain for the whole playlist, keeping the tracks' relative levels.
+- **Busses:** Music, Ambience and Effects to start with. Add more with **+ Bus**, and right-click a bus to rename, recolour or delete it. Each bus has a fader and a mute.
+- **Routing:** right-click a board button and pick its bus. A playlist's bus applies to all its tracks unless a track has its own. Changing a bus re-routes sound that is already playing.
+- **Master:** one fader after all busses.
+- **Output matrix:** one row per bus plus Master, one column per user (the GM is marked Host). Each cell scales that bus for that person only. For example, set Effects to 0% for one player, or keep the host's music quieter while running the game.
+
+Levels are shared through world settings, so every client applies them live. Only Soundry-routed playlist audio passes through the mixer; ambient sounds placed on scenes don't yet.
+
 ## Crossfade and preload
 
 In Sequential and Shuffle playlists, Soundry starts the next track a few seconds before the current one ends, and the two fade into each other. Core Foundry waits for a track to end before starting the next, so there is always a short silence.
@@ -52,6 +66,7 @@ Each playing sound shows `streamed` or `buffered`.
 
 1. Streaming by default
 2. Crossfade and preload between playlist tracks
-3. Soundry board (this version)
-4. Moods with crossfades, scene and combat triggers, GM panel
-5. Ambience layers, darkness triggers, settings
+3. Soundry board
+4. Mixer with button faders, busses, master and output matrix (this version)
+5. Moods with crossfades, scene and combat triggers, GM panel
+6. Ambience layers, darkness triggers, settings
