@@ -10,6 +10,8 @@ import { MODULE_ID, registerCrossfadeSettings, installCrossfade } from "./crossf
 import { registerBoardSettings, installBoard } from "./board.js";
 import { registerMixerSettings, installMixer } from "./mixer.js";
 import { installLoop } from "./loop.js";
+import { registerLibrarySettings, installLibrary } from "./library.js";
+import { registerMoodSettings, installMoods } from "./moods.js";
 
 const SETTING = "streamThreshold";
 
@@ -62,6 +64,8 @@ Hooks.once("init", () => {
   registerCrossfadeSettings();
   registerBoardSettings();
   registerMixerSettings();
+  registerLibrarySettings();
+  registerMoodSettings();
 });
 
 Hooks.once("setup", () => {
@@ -70,6 +74,8 @@ Hooks.once("setup", () => {
   installLoop();
   installMixer();
   installBoard();
+  installLibrary();
+  installMoods();
 });
 
 Hooks.once("ready", () => {

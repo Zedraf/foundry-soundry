@@ -5,6 +5,8 @@
  */
 import { MODULE_ID } from "./crossfade.js";
 import { BoardMixing, Graph, MixerApp, getMixer } from "./mixer.js";
+import { LibraryApp } from "./library.js";
+import { moodsBarHTML, activateMoodsBar } from "./moods.js";
 import { loopMode, nextLoopMode, setLoopMode } from "./loop.js";
 
 const { toVolume, toInput, pct, throttle, busOf, playlistGain } = BoardMixing;
@@ -177,10 +179,12 @@ export class SoundBoard extends ApplicationV2 {
           <button type="button" class="soundry-tab add" data-action-add-page title="Add a page"><i class="fa-solid fa-plus"></i></button>
         </div>
         <div class="soundry-actions">
+          <button type="button" class="soundry-btn" data-action-open-library title="Find missing files and convert heavy ones"><i class="fa-solid fa-stethoscope"></i> Library</button>
           <button type="button" class="soundry-btn" data-action-open-mixer title="Open the mixer"><i class="fa-solid fa-sliders"></i> Mixer</button>
           <button type="button" class="soundry-btn danger" data-action-stop-all title="Stop every playlist"><i class="fa-solid fa-stop"></i> Stop all</button>
         </div>
       </nav>
+      ${moodsBarHTML()}
       <div class="soundry-grid" style="--cols:${board.columns}">${pads}</div>
       <footer class="soundry-hint">Drag from Playlists to add · Click to play or stop · <i class="fa-solid fa-repeat"></i> sets looping · Right-click to edit · Drag to rearrange</footer>`;
     return el;
@@ -197,6 +201,8 @@ export class SoundBoard extends ApplicationV2 {
       tab.addEventListener("contextmenu", ev => { ev.preventDefault(); this.#editPage(Number(tab.dataset.page)); });
     });
     root.querySelector("[data-action-add-page]")?.addEventListener("click", () => this.#addPage());
+    activateMoodsBar(root);
+    root.querySelector("[data-action-open-library]")?.addEventListener("click", () => LibraryApp.open());
     root.querySelector("[data-action-open-mixer]")?.addEventListener("click", () => MixerApp.toggle());
     root.querySelector("[data-action-stop-all]")?.addEventListener("click", () => {
       for (const p of game.playlists) if (p.playing) p.stopAll();
@@ -376,6 +382,7 @@ export function installBoard() {
   // Keep the board in sync with playback changes from any client.
   const refresh = foundry.utils.debounce(() => { const app = SoundBoard.instance; if (app.rendered && !app.dragging) app.render(); }, 100);
   Hooks.on("soundryMixerChanged", refresh);
+  Hooks.on("soundryMoodsChanged", refresh);
   for (const hook of ["updatePlaylist", "updatePlaylistSound", "createPlaylistSound", "deletePlaylistSound", "deletePlaylist"]) {
     Hooks.on(hook, refresh);
   }
