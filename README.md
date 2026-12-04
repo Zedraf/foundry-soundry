@@ -23,6 +23,42 @@ A Stream Deck-style grid of big buttons for the GM. Open it from the **Soundry b
 
 The layout is saved in the world, so it is the same for every GM.
 
+### Looping
+
+Each button has a loop toggle in its top corner.
+
+- **Track buttons** switch the track's own repeat on or off.
+- **Playlist buttons** cycle through three modes: **Loop playlist** (Foundry's normal behaviour, it goes round forever), **Loop track** (the current track repeats without a gap) and **No loop** (the playlist stops after its last track).
+
+### Moods
+
+The **Moods** row on the board switches everything at once. Play the music and ambience you want, click **Save mood** and name it. Clicking a mood later fades out everything that isn't part of it and starts what is; anything already playing that belongs to the mood keeps going.
+
+Right-click a mood to rename it, change its colour, re-save it from what's playing now, or have it play automatically **when combat starts**, **when combat ends**, or when particular scenes are activated.
+
+## Mixer
+
+Open it from the **Mixer** button on the board, the Ambient Sound controls, or a keybinding.
+
+Signal flow on every computer: **track → playlist → bus → master → that person's own Foundry volume sliders**.
+
+- **Button faders:** each board button has a level slider. On a track button it sets the track's volume. On a playlist button it sets a gain for the whole playlist, keeping the tracks' relative levels.
+- **Busses:** Music, Ambience and Effects to start with. Add more with **+ Bus**, and right-click a bus to rename, recolour or delete it. Each bus has a fader and a mute.
+- **Routing:** right-click a board button and pick its bus. A playlist's bus applies to all its tracks unless a track has its own. Changing a bus re-routes sound that is already playing.
+- **Master:** one fader after all busses.
+- **Host and Players:** two sliders on the Master strip. **Host** sets the overall level GMs hear, and **Players** sets the overall level everyone else hears.
+
+Levels are shared through world settings, so every client applies them live. Only Soundry-routed playlist audio passes through the mixer; ambient sounds placed on scenes don't yet.
+
+## Library check and conversion
+
+Open **Library** on the board (or **Check library** in the module settings) and click **Check library**. Soundry checks every track in every playlist and lists:
+
+- **Missing** files (the track points at a file that isn't there). **Remove** deletes those tracks from their playlists, after a confirmation.
+- **Heavy** files: lossless files over 8 MB, or any file over 20 MB. These cost your players the most bandwidth.
+
+**Convert** makes an Ogg Opus copy (160 kbps) next to the original, in your own browser, and switches the track to it. A 55 MB FLAC becomes about 5.5 MB in a few seconds and sounds the same. The original file is kept, so you can delete it from your Data folder yourself once you're happy. Tracks longer than 20 minutes are skipped, because decoding them would need too much memory.
+
 ## Crossfade and preload
 
 In Sequential and Shuffle playlists, Soundry starts the next track a few seconds before the current one ends, and the two fade into each other. Core Foundry waits for a track to end before starting the next, so there is always a short silence.
@@ -32,11 +68,28 @@ In Sequential and Shuffle playlists, Soundry starts the next track a few seconds
 
 Only the active GM's client advances the playlist, so the hand-off happens once for everyone.
 
-## Install (for testing)
+## Install
 
-1. Copy this folder to `Data/modules/foundry-soundry` on your Foundry server.
-2. Enable **Soundry** in your world's module settings.
-3. Adjust **Stream tracks longer than (seconds)** in Configure Settings if needed. Everyone reloads after a change.
+1. In Foundry's setup screen, open **Add-on Modules** and click **Install Module**.
+2. Paste this into **Manifest URL** and click **Install**:
+
+   ```
+   https://github.com/Zedraf/foundry-soundry/releases/latest/download/module.json
+   ```
+
+3. Enable **Soundry** in your world's module settings.
+4. Adjust **Stream tracks longer than (seconds)** in Configure Settings if needed. Everyone reloads after a change.
+
+Foundry checks the same URL for updates, so **Update** in Add-on Modules picks up new releases.
+
+### Publishing a release
+
+Bump nothing by hand. Push a tag and the Release workflow stamps the version into `module.json`, zips the module and publishes it:
+
+```
+git tag v0.4.0
+git push origin v0.4.0
+```
 
 ## Check that it works
 
@@ -52,6 +105,7 @@ Each playing sound shows `streamed` or `buffered`.
 
 1. Streaming by default
 2. Crossfade and preload between playlist tracks
-3. Soundry board (this version)
-4. Moods with crossfades, scene and combat triggers, GM panel
-5. Ambience layers, darkness triggers, settings
+3. Soundry board
+4. Mixer with button faders, busses, master and Host/Players levels (this version)
+5. Moods with crossfades, scene and combat triggers, GM panel
+6. Ambience layers, darkness triggers, settings
