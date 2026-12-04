@@ -32,9 +32,12 @@ Each button has a loop toggle in its top corner.
 
 ### Moods
 
-The **Moods** row on the board switches everything at once. Play the music and ambience you want, click **Save mood** and name it. Clicking a mood later fades out everything that isn't part of it and starts what is; anything already playing that belongs to the mood keeps going.
+The **Moods** row on the board switches several playlists and tracks at once. Clicking a mood fades out everything that isn't part of it and starts what is; anything already playing that belongs to the mood keeps going.
 
-Right-click a mood to rename it, change its colour, re-save it from what's playing now, or have it play automatically **when combat starts**, **when combat ends**, or when particular scenes are activated.
+- **New mood** creates one (starting with whatever is playing, if anything) and opens its editor.
+- In the editor, drag playlists or tracks into **In this mood** (from the editor's own list, the Playlists sidebar or your board), or tick them in the list. A search box finds tracks fast. **Use what's playing** replaces the list with what's playing now.
+- Drop a playlist, track or board button straight onto a mood chip to add it. Right-click a chip to open its editor.
+- A mood can also play automatically **when combat starts**, **when combat ends**, or when particular scenes are activated.
 
 ## Mixer
 

@@ -229,7 +229,8 @@ export class SoundBoard extends ApplicationV2 {
       });
       padEl.addEventListener("contextmenu", ev => { ev.preventDefault(); this.#editPad(slot); });
       padEl.addEventListener("dragstart", ev => {
-        ev.dataTransfer.setData("text/plain", JSON.stringify({ soundryPad: slot }));
+        const pad = loadBoard().pages[this.page].pads[slot];
+        ev.dataTransfer.setData("text/plain", JSON.stringify({ soundryPad: slot, uuid: pad?.uuid }));
       });
       padEl.addEventListener("dragover", ev => { ev.preventDefault(); padEl.classList.add("drop-target"); });
       padEl.addEventListener("dragleave", () => padEl.classList.remove("drop-target"));

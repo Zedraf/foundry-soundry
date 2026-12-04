@@ -5,7 +5,8 @@
 
 .soundry-board,
 .soundry-mixer,
-.soundry-library {
+.soundry-library,
+.soundry-mood-editor {
   --s-bg: #121419;
   --s-surface: #1b1e25;
   --s-raised: #242833;
@@ -20,7 +21,8 @@
 
 .soundry-board .window-content,
 .soundry-mixer .window-content,
-.soundry-library .window-content {
+.soundry-library .window-content,
+.soundry-mood-editor .window-content {
   padding: 0;
   overflow: auto;
   background: var(--s-bg);
@@ -48,7 +50,8 @@
 .soundry-board button.soundry-tab,
 .soundry-board button.soundry-btn,
 .soundry-mixer button.soundry-btn,
-.soundry-library button.soundry-btn {
+.soundry-library button.soundry-btn,
+.soundry-mood-editor button.soundry-btn {
   flex: 0 0 auto;
   width: auto;
   height: 28px;
@@ -70,7 +73,8 @@
 .soundry-board button.soundry-tab:hover,
 .soundry-board button.soundry-btn:hover,
 .soundry-mixer button.soundry-btn:hover,
-.soundry-library button.soundry-btn:hover {
+.soundry-library button.soundry-btn:hover,
+.soundry-mood-editor button.soundry-btn:hover {
   border-color: var(--s-line-strong);
   background: var(--s-raised);
 }
@@ -87,7 +91,8 @@
 .soundry-library button.soundry-btn.primary:hover { background: color-mix(in srgb, var(--s-accent) 85%, #fff); }
 .soundry-library button.soundry-btn:disabled { opacity: .45; cursor: default; }
 .soundry-board button.soundry-btn.danger:hover,
-.soundry-library button.soundry-btn.danger:hover { border-color: var(--s-danger); color: #fff; background: color-mix(in srgb, var(--s-danger) 35%, var(--s-surface)); }
+.soundry-library button.soundry-btn.danger:hover,
+.soundry-mood-editor button.soundry-btn.danger:hover { border-color: var(--s-danger); color: #fff; background: color-mix(in srgb, var(--s-danger) 35%, var(--s-surface)); }
 
 .soundry-heading {
   font-size: 11px;
@@ -637,6 +642,7 @@
   align-items: center;
   gap: 6px;
 }
+.soundry-board button.soundry-mood.drop-target { border-color: var(--s-accent); border-style: dashed; background: rgba(242, 193, 78, .14); }
 .soundry-board button.soundry-mood:hover { border-color: var(--mood-color, var(--s-line-strong)); }
 .soundry-board button.soundry-mood .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mood-color); }
 .soundry-board button.soundry-mood .auto { font-size: 9px; color: var(--s-muted); margin: 0; }
@@ -650,3 +656,174 @@
 
 .soundry-scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; max-height: 160px; overflow: auto; }
 .soundry-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+
+/* ---------- Mood editor ---------- */
+
+.soundry-mood-editor .soundry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.soundry-mood-editor .me-head { display: flex; align-items: center; gap: 8px; }
+.soundry-mood-editor .me-color {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--s-line-strong);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.soundry-mood-editor .me-title {
+  flex: 1;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--s-line);
+  border-radius: 8px;
+  background: var(--s-surface);
+  color: var(--s-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.soundry-mood-editor .me-title:focus { border-color: var(--s-accent); outline: none; box-shadow: none; }
+
+.soundry-mood-editor .me-cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.soundry-mood-editor .me-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-radius);
+  background: var(--s-surface);
+  overflow: hidden;
+}
+.soundry-mood-editor .me-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--s-line);
+}
+.soundry-mood-editor .me-drop.drop-target { border-color: var(--s-accent); border-style: dashed; background: color-mix(in srgb, var(--s-accent) 8%, var(--s-surface)); }
+.soundry-mood-editor button.soundry-btn.small { height: 24px; padding: 0 8px; font-size: 11px; }
+
+.soundry-mood-editor ul { list-style: none; margin: 0; padding: 0; }
+.soundry-mood-editor .me-items,
+.soundry-mood-editor .me-library { flex: 1; overflow: auto; padding: 6px; }
+
+.soundry-mood-editor .me-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  background: var(--s-raised);
+}
+.soundry-mood-editor .me-item > i { width: 14px; text-align: center; color: var(--s-muted); }
+.soundry-mood-editor .me-item.missing { opacity: .6; }
+.soundry-mood-editor .me-name { flex: 1; min-width: 0; font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soundry-mood-editor .me-name small { display: block; font-weight: 400; font-size: 11px; color: var(--s-muted); }
+.soundry-mood-editor button.me-remove {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--s-muted);
+  box-shadow: none;
+  line-height: 24px;
+}
+.soundry-mood-editor button.me-remove:hover { color: #fff; background: var(--s-danger); }
+.soundry-mood-editor .me-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 18px;
+  text-align: center;
+  color: var(--s-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.soundry-mood-editor .me-empty i { font-size: 22px; color: var(--s-accent); }
+
+.soundry-mood-editor .me-filter {
+  flex: 0 1 180px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--s-line);
+  border-radius: 6px;
+  background: var(--s-bg);
+  color: var(--s-text);
+  font-size: 12px;
+}
+.soundry-mood-editor .me-row,
+.soundry-mood-editor .me-track label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: grab;
+}
+.soundry-mood-editor .me-row:hover,
+.soundry-mood-editor .me-track label:hover { background: var(--s-raised); }
+.soundry-mood-editor .me-row label { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; }
+.soundry-mood-editor .me-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soundry-mood-editor .me-row small { color: var(--s-muted); font-size: 11px; padding-right: 4px; }
+.soundry-mood-editor input[type="checkbox"] { flex: 0 0 auto; width: 14px; height: 14px; margin: 0; accent-color: var(--s-accent); }
+.soundry-mood-editor button.me-caret {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--s-muted);
+  box-shadow: none;
+  font-size: 10px;
+  line-height: 20px;
+}
+.soundry-mood-editor button.me-caret i { transition: transform .15s; }
+.soundry-mood-editor .me-playlist.open button.me-caret i { transform: rotate(90deg); }
+.soundry-mood-editor .me-tracks { display: none; padding-left: 26px; }
+.soundry-mood-editor .me-playlist.open .me-tracks { display: block; }
+.soundry-mood-editor .me-track label { cursor: pointer; color: var(--s-text); }
+.soundry-mood-editor [hidden] { display: none !important; }
+
+.soundry-mood-editor .me-auto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-radius);
+  background: var(--s-surface);
+  font-size: 12px;
+}
+.soundry-mood-editor .me-auto-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.soundry-mood-editor .me-auto select { width: 220px; height: 28px; background: var(--s-bg); color: var(--s-text); border: 1px solid var(--s-line); border-radius: 6px; }
+.soundry-mood-editor .me-scenes summary { cursor: pointer; color: var(--s-muted); }
+.soundry-mood-editor .me-scenes .soundry-scenes { margin-top: 6px; }
