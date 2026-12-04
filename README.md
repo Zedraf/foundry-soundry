@@ -30,6 +30,12 @@ Each button has a loop toggle in its top corner.
 - **Track buttons** switch the track's own repeat on or off.
 - **Playlist buttons** cycle through three modes: **Loop playlist** (Foundry's normal behaviour, it goes round forever), **Loop track** (the current track repeats without a gap) and **No loop** (the playlist stops after its last track).
 
+### Moods
+
+The **Moods** row on the board switches everything at once. Play the music and ambience you want, click **Save mood** and name it. Clicking a mood later fades out everything that isn't part of it and starts what is; anything already playing that belongs to the mood keeps going.
+
+Right-click a mood to rename it, change its colour, re-save it from what's playing now, or have it play automatically **when combat starts**, **when combat ends**, or when particular scenes are activated.
+
 ## Mixer
 
 Open it from the **Mixer** button on the board, the Ambient Sound controls, or a keybinding.
