@@ -68,6 +68,12 @@ Open **Library** on the board (or **Check library** in the module settings) and 
 
 **Convert** makes an Ogg Opus copy (160 kbps) next to the original, in your own browser, and switches the track to it. A 55 MB FLAC becomes about 5.5 MB in a few seconds and sounds the same. The original file is kept, so you can delete it from your Data folder yourself once you're happy. Tracks longer than 20 minutes are skipped, because decoding them would need too much memory.
 
+## Seamless loop maker
+
+Some tracks jump or click when they loop. The loop maker blends a track's last few seconds into its first few, so the end flows straight back into the start.
+
+Open it from a track's right-click menu in the Playlists sidebar (**Make seamless loop**), a track button's right-click dialog on the board, or **Loop maker** in the library check. Pick the blend length (1 to 10 seconds), optionally trim silence at the start and end, and **Preview the loop point** to hear the seam on your own computer. **Make seamless loop** saves an Ogg Opus file named "… (loop).ogg" next to the original and either switches the track to it or adds it as a new track. The loop is set to repeat and plays from memory, so there is no gap when it starts over.
+
 ## Crossfade and preload
 
 In Sequential and Shuffle playlists, Soundry starts the next track a few seconds before the current one ends, and the two fade into each other. Core Foundry waits for a track to end before starting the next, so there is always a short silence.

@@ -6,6 +6,7 @@
 import { MODULE_ID } from "./crossfade.js";
 import { BoardMixing, Graph, MixerApp, getMixer } from "./mixer.js";
 import { LibraryApp } from "./library.js";
+import { LoopMaker } from "./loopmaker.js";
 import { moodsBarHTML, activateMoodsBar, stopMood } from "./moods.js";
 import { loopMode, nextLoopMode, setLoopMode } from "./loop.js";
 
@@ -321,12 +322,14 @@ export class SoundBoard extends ApplicationV2 {
       buttons: [
         { action: "save", label: "Save", icon: "fa-solid fa-check", default: true,
           callback: (ev, button) => ({ label: button.form.elements.label.value.trim(), color: button.form.elements.color.value, bus: button.form.elements.bus?.value }) },
+        ...(info?.kind === "track" ? [{ action: "loop", label: "Seamless loop", icon: "fa-solid fa-infinity", callback: () => "loop" }] : []),
         { action: "remove", label: "Remove", icon: "fa-solid fa-trash", callback: () => "remove" },
         { action: "cancel", label: "Cancel" }
       ],
       rejectClose: false
     });
     if (!result || result === "cancel") return;
+    if (result === "loop") return LoopMaker.open(info.doc);
     if (result === "remove") delete board.pages[this.page].pads[slot];
     else {
       const { bus, ...rest } = result;

@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from "./crossfade.js";
 import { canConvert, toOggOpus, MAX_CONVERT_SECONDS } from "./convert.js";
+import { LoopMaker } from "./loopmaker.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 
@@ -193,6 +194,7 @@ export class LibraryApp extends ApplicationV2 {
         <div class="soundry-actions">
           ${missing ? `<button type="button" class="soundry-btn danger" data-action-remove-all><i class="fa-solid fa-trash"></i> Remove all missing</button>` : ""}
           ${heavy.length && this.converter ? `<button type="button" class="soundry-btn primary" data-action-convert-all ${this.busy.size ? "disabled" : ""}><i class="fa-solid fa-wand-magic-sparkles"></i> Convert all heavy</button>` : ""}
+          <button type="button" class="soundry-btn" data-action-loop title="Make a track loop without a seam"><i class="fa-solid fa-infinity"></i> Loop maker</button>
           <button type="button" class="soundry-btn" data-action-scan ${this.busy.size ? "disabled" : ""}><i class="fa-solid fa-rotate"></i> Check again</button>
         </div>
       </nav>
@@ -209,6 +211,7 @@ export class LibraryApp extends ApplicationV2 {
   _onRender() {
     const root = this.element;
     root.querySelectorAll("[data-action-scan]").forEach(b => b.addEventListener("click", () => this.scan()));
+    root.querySelector("[data-action-loop]")?.addEventListener("click", () => LoopMaker.open());
     root.querySelector("[data-action-remove-all]")?.addEventListener("click", () => this.remove(this.results.filter(r => !r.ok)));
     root.querySelector("[data-action-convert-all]")?.addEventListener("click", () => this.convert(this.results.filter(r => r.state === "heavy" && !r.note && isLocal(r.path))));
     root.querySelectorAll("[data-remove]").forEach(b => b.addEventListener("click", () => this.remove(this.results.filter(r => r.path === b.dataset.remove))));
