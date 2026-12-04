@@ -7,6 +7,7 @@
  * both tracks fade over the same window, so they overlap.
  */
 export const MODULE_ID = "foundry-soundry";
+import { repeats, endsPlaylist } from "./loop.js";
 const PLAYLIST_MODES = () => CONST.PLAYLIST_MODES;
 
 /** Small gap so the outgoing fade finishes just before the file's natural end. */
@@ -48,7 +49,7 @@ function applyPreload() {
 function crossfades(ps) {
   const modes = PLAYLIST_MODES();
   const playlist = ps.parent;
-  if (!playlist || ps.repeat) return false;
+  if (!playlist || repeats(ps) || endsPlaylist(ps)) return false;
   if (![modes.SEQUENTIAL, modes.SHUFFLE].includes(playlist.mode)) return false;
   return crossfadeSeconds() > 0;
 }
@@ -92,6 +93,13 @@ function crossfadeDuration(ps, original) {
 
 export function installCrossfade() {
   applyPreload();
+
+  // Re-plan the hand-off when looping is switched on or off mid-track.
+  const replan = ps => { if (ps.playing && ps.sound?.playing) scheduleCrossfade(ps); };
+  Hooks.on("updatePlaylistSound", (ps, changes) => { if ("repeat" in changes) replan(ps); });
+  Hooks.on("updatePlaylist", (playlist, changes) => {
+    if (foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.loop`)) playlist.sounds.forEach(replan);
+  });
   const proto = CONFIG.PlaylistSound.documentClass.prototype;
   const path = "CONFIG.PlaylistSound.documentClass.prototype";
 
