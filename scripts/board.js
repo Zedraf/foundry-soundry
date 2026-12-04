@@ -117,37 +117,50 @@ export class SoundBoard extends ApplicationV2 {
       const pad = page.pads[i];
       const info = resolvePad(pad);
       if (!info) {
-        pads += `<div class="soundry-pad empty" data-slot="${i}"><i class="fa-solid fa-plus"></i><span>Drop a track or playlist</span></div>`;
+        pads += `<div class="soundry-pad empty" data-slot="${i}" title="Drop a track or playlist here"><i class="fa-solid fa-plus"></i></div>`;
         continue;
       }
       if (info.missing) {
-        pads += `<div class="soundry-pad missing" data-slot="${i}" draggable="true"><i class="fa-solid fa-triangle-exclamation"></i><span class="label">${escape(pad.label || "Missing")}</span><span class="sub">Not found</span></div>`;
+        pads += `<div class="soundry-pad missing" data-slot="${i}" draggable="true" title="The track or playlist for this button was deleted. Right-click to remove it.">
+          <div class="pad-top"><span class="bus-tag"><i class="fa-solid fa-triangle-exclamation"></i> Missing</span></div>
+          <div class="pad-title"><span class="label">${escape(pad.label || "Missing")}</span><span class="sub">Not found</span></div>
+        </div>`;
         continue;
       }
-      const icon = info.kind === "playlist" ? "fa-compact-disc" : "fa-music";
-      const color = pad.color || (info.kind === "playlist" ? "#3b4a6b" : "#2f5d50");
+      const kindIcon = info.kind === "playlist" ? "fa-list" : "fa-music";
+      const color = pad.color || (info.kind === "playlist" ? "#5b7bb3" : "#4f9a85");
       const bus = padBus(info, mixer);
-      pads += `<div class="soundry-pad ${info.playing ? "playing" : ""}" data-slot="${i}" draggable="true" style="--pad-color:${escape(color)}">
-        ${bus ? `<span class="bus-chip" style="--bus-color:${escape(bus.color)}" title="Bus: ${escape(bus.name)}">${escape(bus.name)}</span>` : ""}
-        <span class="pad-level">${pct(info.level)}</span>
-        <i class="fa-solid ${info.playing ? "fa-stop" : icon} state"></i>
-        <span class="label">${escape(pad.label || info.defaultLabel)}</span>
-        <span class="sub">${escape(info.sub ?? "")}</span>
-        <input type="range" class="pad-fader" min="0" max="1" step="0.01" value="${toInput(info.level)}" style="--fill:${toInput(info.level) * 100}%" title="Level" data-slot="${i}">
+      const label = pad.label || info.defaultLabel;
+      pads += `<div class="soundry-pad ${info.playing ? "playing" : ""}" data-slot="${i}" draggable="true" style="--pad-color:${escape(color)}" title="${escape(label)}">
+        <div class="pad-top">
+          ${bus ? `<span class="bus-tag" style="--bus-color:${escape(bus.color)}"><i class="dot"></i>${escape(bus.name)}</span>` : "<span></span>"}
+          <i class="fa-solid ${info.playing ? "fa-stop" : "fa-play"} pad-state"></i>
+        </div>
+        <div class="pad-title">
+          <span class="label">${escape(label)}</span>
+          <span class="sub"><i class="fa-solid ${kindIcon}"></i>${escape(info.sub ?? "")}</span>
+        </div>
+        <div class="pad-level-row">
+          <input type="range" class="pad-fader" min="0" max="1" step="0.01" value="${toInput(info.level)}" style="--fill:${toInput(info.level) * 100}%" title="Level" data-slot="${i}">
+          <span class="pad-level">${pct(info.level)}</span>
+        </div>
         <span class="progress"><span class="bar" data-slot="${i}"></span></span>
       </div>`;
     }
     const el = document.createElement("div");
     el.className = "soundry-body";
     el.innerHTML = `
-      <nav class="soundry-tabs">${tabs}
-        <button type="button" class="soundry-tab add" data-action-add-page title="Add a page"><i class="fa-solid fa-plus"></i></button>
-        <span class="spacer"></span>
-        <button type="button" class="soundry-stop" data-action-open-mixer title="Open the mixer"><i class="fa-solid fa-sliders"></i> Mixer</button>
-        <button type="button" class="soundry-stop" data-action-stop-all title="Stop every playlist"><i class="fa-solid fa-stop"></i> Stop all</button>
+      <nav class="soundry-toolbar">
+        <div class="soundry-tabs">${tabs}
+          <button type="button" class="soundry-tab add" data-action-add-page title="Add a page"><i class="fa-solid fa-plus"></i></button>
+        </div>
+        <div class="soundry-actions">
+          <button type="button" class="soundry-btn" data-action-open-mixer title="Open the mixer"><i class="fa-solid fa-sliders"></i> Mixer</button>
+          <button type="button" class="soundry-btn danger" data-action-stop-all title="Stop every playlist"><i class="fa-solid fa-stop"></i> Stop all</button>
+        </div>
       </nav>
       <div class="soundry-grid" style="--cols:${board.columns}">${pads}</div>
-      <footer class="soundry-hint">Drag tracks or playlists from the Playlists sidebar onto a button. Click to play or stop. Use the slider on a button to set its level. Right-click to rename, recolour, change its bus or remove it. Drag a button to move it. Right-click a page tab to rename or delete it.</footer>`;
+      <footer class="soundry-hint">Drag from Playlists to add · Click to play or stop · Right-click to edit · Drag to rearrange</footer>`;
     return el;
   }
 

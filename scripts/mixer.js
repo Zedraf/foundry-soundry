@@ -201,7 +201,7 @@ export class MixerApp extends ApplicationV2 {
     classes: ["soundry-mixer"],
     tag: "section",
     window: { title: "Soundry mixer", icon: "fa-solid fa-sliders", resizable: true },
-    position: { width: 560, height: "auto" }
+    position: { width: "auto", height: "auto" }
   };
 
   static #instance;
@@ -225,28 +225,37 @@ export class MixerApp extends ApplicationV2 {
   async _renderHTML({ mixer }) {
     const send = (row, role) => {
       const v = cell(mixer, row, role.id);
-      return `<label class="strip-send"><span>${role.name}</span>
+      return `<label class="send" title="${role.id === "host" ? "What you (the GM) hear overall" : "What your players hear overall"}">
+        <span class="send-name">${role.name}</span>
         <input type="range" class="send-fader" min="0" max="1" step="0.01" value="${toInput(v)}" style="--fill:${toInput(v) * 100}%" data-row="${row}" data-role="${role.id}">
         <em>${pct(v)}</em></label>`;
     };
-    const strip = (id, name, level, color, muted, isMaster = false) => `
-      <div class="soundry-strip ${isMaster ? "master" : ""} ${muted ? "muted" : ""}" data-bus="${id}" style="--bus-color:${escape(color)}">
-        <div class="strip-name" title="${isMaster ? "" : "Right-click to rename, recolour or delete"}">${escape(name)}</div>
-        <div class="strip-value">${pct(level)}</div>
+    const fader = (id, level) => `
+      <div class="strip-fader-wrap">
         <input type="range" class="strip-fader" min="0" max="1" step="0.01" value="${toInput(level)}" style="--fill:${toInput(level) * 100}%" data-bus="${id}">
-        ${isMaster ? "" : `<button type="button" class="strip-mute" data-bus="${id}" title="Mute">${muted ? "Muted" : "Mute"}</button>`}
-        ${isMaster ? `<div class="strip-sends">${ROLES.map(r => send(id, r)).join("")}</div>` : ""}
+      </div>
+      <div class="strip-value">${pct(level)}</div>`;
+    const busStrips = mixer.busses.map(b => `
+      <div class="soundry-strip ${b.muted ? "muted" : ""}" data-bus="${b.id}" style="--bus-color:${escape(b.color)}" title="Right-click to rename, recolour or delete">
+        <div class="strip-name">${escape(b.name)}</div>
+        ${fader(b.id, b.level)}
+        <button type="button" class="strip-mute ${b.muted ? "active" : ""}" data-bus="${b.id}" title="${b.muted ? "Unmute" : "Mute"}">M</button>
+      </div>`).join("");
+    const master = `
+      <div class="soundry-strip master" data-bus="${MASTER}" style="--bus-color:#d6d8dc">
+        <div class="strip-name">Master</div>
+        ${fader(MASTER, mixer.master)}
+        <div class="sends">${ROLES.map(r => send(MASTER, r)).join("")}</div>
       </div>`;
-    const strips = mixer.busses.map(b => strip(b.id, b.name, b.level, b.color, b.muted)).join("")
-      + strip(MASTER, "Master", mixer.master, "#e5e7eb", false, true);
 
     const el = document.createElement("div");
     el.className = "soundry-mixer-body";
     el.innerHTML = `
-      <div class="soundry-strips">${strips}
-        <button type="button" class="soundry-add-bus" title="Add a bus"><i class="fa-solid fa-plus"></i><span>Bus</span></button>
-      </div>
-      <p class="soundry-hint">Bus faders set each bus for everyone. On Master, <strong>Host</strong> sets what you hear and <strong>Players</strong> sets what your players hear. Each person's own Foundry volume sliders still apply after this.</p>`;
+      <nav class="soundry-toolbar">
+        <span class="soundry-heading">Busses</span>
+        <button type="button" class="soundry-btn soundry-add-bus" title="Add a bus"><i class="fa-solid fa-plus"></i> Add bus</button>
+      </nav>
+      <div class="soundry-strips">${busStrips}${master}</div>`;
     return el;
   }
 
